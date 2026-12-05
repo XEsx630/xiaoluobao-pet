@@ -1,0 +1,27 @@
+{
+  "name": "xiaoluobao-pet",
+  "version": "1.0.0",
+  "description": "基于 KuroCat 打造的洛天依（小洛包）3D 黏土风桌面互动宠物 & AI 编程伴侣",
+  "main": "main.cjs",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check main.cjs && node --check preload.cjs && node --check assets/pet.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XEsx630/xiaoluobao-pet.git"
+  },
+  "keywords": [
+    "desktop-pet",
+    "electron",
+    "canvas2d",
+    "luotianyi",
+    "xiaoluobao",
+    "kurocat",
+    "ai-companion"
+  ],
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

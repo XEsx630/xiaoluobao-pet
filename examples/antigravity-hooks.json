@@ -1,0 +1,54 @@
+{
+  "hooks": {
+    "kurocat-companion": {
+      "SessionStart": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "cmd /c \"<PATH_TO_KUROCAT_EXE>\" --hook --source Antigravity --port 27420",
+              "timeout": 5
+            }
+          ]
+        }
+      ],
+      "PreInvocation": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "cmd /c \"<PATH_TO_KUROCAT_EXE>\" --hook --source Antigravity --port 27420",
+              "timeout": 5
+            }
+          ]
+        }
+      ],
+      "PostToolUse": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "cmd /c \"<PATH_TO_KUROCAT_EXE>\" --hook --source Antigravity --port 27420",
+              "timeout": 5
+            }
+          ]
+        }
+      ],
+      "Stop": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "cmd /c \"<PATH_TO_KUROCAT_EXE>\" --hook --source Antigravity --port 27420",
+              "timeout": 5
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
