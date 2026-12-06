@@ -9,7 +9,7 @@
   const CHAR_W = 304;
   const CHAR_H = 304;
   const CHAR_X = 114;
-  const CHAR_Y = 32;
+  const CHAR_Y = 50;
   const ARM_SCALE_L = 0.252; // slightly smaller far-side arm for 3/4 depth
   const ARM_SCALE_R = 0.278; // slightly larger near-side arm for 3/4 depth
 
@@ -53,7 +53,7 @@
   };
 
   // Unified 3/4 oblique desk projection matching the figurine's ~28 deg front-left seating angle
-  const DESK_ORIGIN = { x: 206, y: 274 };
+  const DESK_ORIGIN = { x: 206, y: 292 };
   const AXIS_U = { x: 0.92, y: 0.28 }; // along keyboard width (back-left -> front-right)
   const AXIS_V = { x: -0.80, y: 0.46 }; // toward mini laptop & viewer front-left
 
@@ -83,11 +83,11 @@
     padU1: -12,
     padV0: -28,
     padV1: 14,
-    // Mini Tianyi-blue laptop sits cleanly at front-left corner
-    lapU0: -110,
-    lapU1: -58,
-    lapV0: -4,
-    lapV1: 46,
+    // Mini Tianyi-blue laptop rotated 90 deg at front-left, facing Luo Tianyi directly along -v
+    lapU0: -108,
+    lapU1: -44,
+    lapV0: 18,
+    lapV1: 56,
   };
 
   // Full 65% Windows VK map matching KuroCat/src/keyboardLayout.ts (15U x 5 rows)
@@ -391,7 +391,7 @@
     state.keyBubbles.push({
       label,
       x,
-      y: 256 + (Math.random() - 0.5) * 8,
+      y: 274 + (Math.random() - 0.5) * 8,
       vx: (Math.random() - 0.5) * 14,
       vy: -34 - Math.random() * 14,
       rot: (Math.random() - 0.5) * 0.14,
@@ -541,7 +541,7 @@
       spawnParticle(
         i % 2 === 0 ? 'heart' : 'note',
         250 + (Math.random() - 0.5) * 70,
-        105 + (Math.random() - 0.5) * 20,
+        123 + (Math.random() - 0.5) * 20,
         (Math.random() - 0.5) * 22,
         -28 - Math.random() * 18,
         13 + Math.random() * 4,
@@ -703,7 +703,7 @@
           state.exprKind = 'thinking';
           state.exprUntil = nowPerf + 3200;
           state.headTilt.kick(-0.35);
-          spawnParticle('sparkle', 310, 105, 6, -16, 12, 1100);
+          spawnParticle('sparkle', 310, 123, 6, -16, 12, 1100);
           this.showBubble(
             sessionKey,
             label,
@@ -749,7 +749,7 @@
           state.exprKind = 'error';
           state.exprUntil = nowPerf + 4500;
           state.bounceY.kick(22);
-          spawnParticle('sweat', 310, 122, 8, -10, 12, 1200);
+          spawnParticle('sweat', 310, 140, 8, -10, 12, 1200);
           if (!this.privacyPaused && ev.sound !== false) audio.error();
           this.showBubble(
             sessionKey,
@@ -1038,7 +1038,7 @@
 
     if (wasMoved) {
       window.xiaoLuoBao?.dragEnd?.();
-    } else if (ly < 215 && lx > 140 && lx < 370) {
+    } else if (ly < 233 && lx > 140 && lx < 370) {
       triggerPat(true);
     } else if (!state.privacy) {
       state.bounceY.kick(-22);
@@ -1347,7 +1347,7 @@
     // Soft ambient screen glow cast onto desk surface from the mini laptop!
     const hasActiveAI = agentController.bubbles.size > 0;
     const glowPulse = state.privacy ? 0.10 : hasActiveAI ? 0.24 + 0.06 * Math.sin(now * 0.004) : 0.18;
-    const glowCenter = deskPt(-58, 18, 0.5);
+    const glowCenter = deskPt(-72, 16, 0.5);
     const scrGlow = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 4, glowCenter.x, glowCenter.y, 76);
     scrGlow.addColorStop(0, `rgba(102, 204, 255, ${glowPulse.toFixed(3)})`);
     scrGlow.addColorStop(1, 'rgba(102, 204, 255, 0)');
@@ -1485,7 +1485,7 @@
     ctx.restore();
   }
 
-  // Layer 5 foreground prop: cute 3D clay mini Tianyi-blue laptop peeking at the front-left corner
+  // Layer 5 foreground prop: cute 3D clay mini Tianyi-blue laptop rotated to face Luo Tianyi (-v)
   function drawMiniLaptopForeground(now) {
     const u0 = DESK.lapU0;
     const u1 = DESK.lapU1;
@@ -1497,86 +1497,96 @@
     ctx.fillStyle = 'rgba(20, 42, 74, 0.18)';
     ctx.fill();
 
-    // 2. Silver-white aluminum base deck (u0..u1, v0..v1, z=0.5..5.5)
+    // 2. Silver-white aluminum base deck (u0..u1, v0..v1, z=0.5..5.2)
     drawPrism3D(u0, u1, v0, v1, 0.5, 5.2, '#f0f3f7', '#b9c4cf', '#cfd8e2', 'rgba(255,255,255,0.85)');
 
-    // Trackpad & mini sky-blue chicklet keys on laptop deck facing her
+    // Trackpad (-v side facing Luo Tianyi) & 3x5 mini sky-blue chicklet keys (+v hinge side)
     drawPoly(
       [
-        deskPt(u1 - 16, v0 + 13, 5.4),
-        deskPt(u1 - 3, v0 + 13, 5.4),
-        deskPt(u1 - 3, v1 - 13, 5.4),
-        deskPt(u1 - 16, v1 - 13, 5.4),
+        deskPt(u0 + 20, v0 + 3, 5.4),
+        deskPt(u1 - 20, v0 + 3, 5.4),
+        deskPt(u1 - 20, v0 + 13, 5.4),
+        deskPt(u0 + 20, v0 + 13, 5.4),
       ],
       '#dde5ee'
     );
     const keyRows = 3;
-    const keyCols = 4;
+    const keyCols = 5;
     for (let r = 0; r < keyRows; r++) {
-      const ku0 = u0 + 8 + r * 8.5;
+      const kv0 = v0 + 16 + r * 7.2;
       for (let c = 0; c < keyCols; c++) {
-        const kv0 = v0 + 6 + c * 9.5;
+        const ku0 = u0 + 7 + c * 10.2;
         drawPoly(
           [
             deskPt(ku0, kv0, 5.6),
-            deskPt(ku0 + 6.5, kv0, 5.6),
-            deskPt(ku0 + 6.5, kv0 + 7.5, 5.6),
-            deskPt(ku0, kv0 + 7.5, 5.6),
+            deskPt(ku0 + 8.2, kv0, 5.6),
+            deskPt(ku0 + 8.2, kv0 + 5.6, 5.6),
+            deskPt(ku0, kv0 + 5.6, 5.6),
           ],
           '#82d2fa'
         );
       }
     }
 
-    // 3. Cute chunky Tianyi-blue laptop lid tilted slightly open toward Luo Tianyi (hinge at u0)
-    const lidTopU = u0 - 16;
-    const lidZTop = 45;
-    const lidThickU = 3.8;
+    // Hinge bar along v = v1
+    drawPrism3D(u0 + 8, u1 - 8, v1 - 1.5, v1 + 0.5, 5.2, 6.2, '#9eb4c7', '#89a1b6', '#7b93a8');
 
-    const h0 = deskPt(u0, v0, 4.8);
-    const h1 = deskPt(u0, v1, 4.8);
-    const t0 = deskPt(lidTopU, v0, lidZTop);
-    const t1 = deskPt(lidTopU, v1, lidZTop);
+    // 3. Cute chunky Tianyi-blue laptop lid hinged at v = v1, screen facing -v (Luo Tianyi) & lid back facing viewer
+    const lidTopV = v1 + 11;
+    const lidZTop = 43;
+    const lidThickV = 3.6;
 
-    const h0Out = deskPt(u0 - lidThickU, v0, 4.8);
-    const h1Out = deskPt(u0 - lidThickU, v1, 4.8);
-    const t0Out = deskPt(lidTopU - lidThickU, v0, lidZTop);
-    const t1Out = deskPt(lidTopU - lidThickU, v1, lidZTop);
+    const h0 = deskPt(u0, v1, 4.8);
+    const h1 = deskPt(u1, v1, 4.8);
+    const t0 = deskPt(u0, lidTopV, lidZTop);
+    const t1 = deskPt(u1, lidTopV, lidZTop);
 
-    // Rounded lid thickness sides (no stroke spikes at acute oblique corners)
-    drawPoly([h0Out, h1Out, h1, h0], '#3e99cf');
-    drawPoly([t0Out, t1Out, t1, t0], '#9ce0ff');
-    drawPoly([h1Out, t1Out, t1, h1], '#5bb5e8');
+    const h0Out = deskPt(u0, v1 + lidThickV, 4.8);
+    const h1Out = deskPt(u1, v1 + lidThickV, 4.8);
+    const t0Out = deskPt(u0, lidTopV + lidThickV, lidZTop);
+    const t1Out = deskPt(u1, lidTopV + lidThickV, lidZTop);
 
-    // Main outer sky-blue clay lid back (facing viewer)
+    // Painter's order: bottom rim, right thickness rim, top thickness rim
+    drawPoly([h0, h1, h1Out, h0Out], '#3c94c9');
+    drawPoly([h1, t1, t1Out, h1Out], '#4ea8dc');
+    drawPoly([t0, t1, t1Out, t0Out], '#9ce0ff');
+
+    // Main outer sky-blue clay lid back (A-side facing viewer)
     const lidGrad = ctx.createLinearGradient(t0Out.x, t0Out.y, h1Out.x, h1Out.y);
-    lidGrad.addColorStop(0, '#85d8ff');
+    lidGrad.addColorStop(0, '#88daff');
     lidGrad.addColorStop(0.55, '#66ccff');
-    lidGrad.addColorStop(1, '#4ca9de');
-    drawPoly([t0Out, t1Out, h1Out, h0Out], lidGrad, '#a6e4ff', 0.9, 'bevel');
+    lidGrad.addColorStop(1, '#4ba8dd');
+    drawPoly([t0Out, t1Out, h1Out, h0Out], lidGrad, '#a8e5ff', 0.9, 'bevel');
 
-    // Cute clean vector double eighth-note (♫) glowing softly on the laptop lid
+    // Fit white double eighth-note (♫) cleanly to the A-side parallelogram basis
     const lidCx = (t0Out.x + t1Out.x + h0Out.x + h1Out.x) * 0.25;
     const lidCy = (t0Out.y + t1Out.y + h0Out.y + h1Out.y) * 0.25;
+    const ux = t1Out.x - t0Out.x;
+    const uy = t1Out.y - t0Out.y;
+    const uLen = Math.hypot(ux, uy) || 1;
+    const vx = h0Out.x - t0Out.x;
+    const vy = h0Out.y - t0Out.y;
+    const vLen = Math.hypot(vx, vy) || 1;
+    const ex = { x: ux / uLen, y: uy / uLen };
+    const ey = { x: vx / vLen, y: vy / vLen };
+
     ctx.save();
-    ctx.translate(lidCx, lidCy);
-    ctx.rotate(-0.16);
-    const noteAlpha = state.privacy ? 0.35 : 0.88;
+    ctx.transform(ex.x, ex.y, ey.x, ey.y, lidCx, lidCy);
+    const noteAlpha = state.privacy ? 0.35 : 0.90;
     ctx.fillStyle = `rgba(255, 255, 255, ${noteAlpha})`;
     ctx.strokeStyle = `rgba(255, 255, 255, ${noteAlpha})`;
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.65;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    // Two note heads + stems + beam
     ctx.beginPath();
-    ctx.ellipse(-3.5, 4.2, 2.3, 1.7, -0.35, 0, Math.PI * 2);
-    ctx.ellipse(3.3, 3.0, 2.3, 1.7, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(-3.6, 4.2, 2.3, 1.7, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(3.4, 3.0, 2.3, 1.7, -0.35, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(-1.5, 3.8);
-    ctx.lineTo(-1.5, -4.2);
-    ctx.lineTo(5.3, -5.4);
-    ctx.lineTo(5.3, 2.6);
+    ctx.moveTo(-1.6, 3.8);
+    ctx.lineTo(-1.6, -4.2);
+    ctx.lineTo(5.4, -5.4);
+    ctx.lineTo(5.4, 2.6);
     ctx.stroke();
     ctx.restore();
   }
@@ -1715,7 +1725,7 @@
     }
     if (state.sleeping && !state.privacy && now - lastSleepZAt > 1400) {
       lastSleepZAt = now;
-      spawnParticle('z', 310, 105, 10, -20, 12, 1400);
+      spawnParticle('z', 310, 123, 10, -20, 12, 1400);
     }
 
     // Smooth elastic blink + occasional double-blink
@@ -1952,6 +1962,15 @@
     setPrivacy(true);
     state.privacyCover.x = 1;
     state.privacyCover.v = 0;
+  } else if (demo === 'working') {
+    agentController.handleEvent({
+      kind: 'status',
+      status: 'working',
+      source: 'Antigravity',
+      text: '思考写代码中...',
+      autoType: false,
+      sound: false,
+    });
   } else if (demo === 'waiting') {
     agentController.handleEvent({
       kind: 'status',
