@@ -51,6 +51,7 @@ xiaoluobao-pet/
 │   ├── xiaoluobao.png      # 原始正面参考立绘
 │   ├── xiaoluobao-rig.png  # 正面去静态臂精灵图
 │   ├── xiaoluobao-3q-rig.png # 3/4 斜坐去静态臂精灵图
+│   ├── collar-overlay.png    # 白色翻领前景遮罩（让双臂自然从领下长出）
 │   ├── lty-logo.png          # 洛天依「प (羽)」白色透明 Logo 精灵图
 │   ├── arm-l.png             # 提取并摆正的 3D 黏土右臂（画面左侧）
 │   ├── arm-r.png             # 提取并摆正的 3D 黏土左臂（画面右侧）

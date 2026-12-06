@@ -10,8 +10,8 @@
   const CHAR_H = 304;
   const CHAR_X = 114;
   const CHAR_Y = 50;
-  const ARM_SCALE_L = 0.252; // slightly smaller far-side arm for 3/4 depth
-  const ARM_SCALE_R = 0.278; // slightly larger near-side arm for 3/4 depth
+  const ARM_SCALE_L = 0.264; // balanced far-side arm scale matching right arm
+  const ARM_SCALE_R = 0.274; // near-side arm scale for gentle 3/4 depth
 
   // Normalized feature anchors measured on xiaoluobao-3q-rig.png (1024x1024)
   const SPRITE_META = {
@@ -43,8 +43,8 @@
     },
     blushL: { cx: 0.3172, cy: 0.494, rx: 0.021, ry: 0.018 },
     blushR: { cx: 0.5608, cy: 0.4967, rx: 0.044, ry: 0.022 },
-    shoulderL: { x: 402.0 / 1024, y: 622.0 / 1024 }, // far shoulder (viewer's left / her right hand + mouse)
-    shoulderR: { x: 558.0 / 1024, y: 627.0 / 1024 }, // near shoulder (viewer's right / her left hand)
+    shoulderL: { x: 416.0 / 1024, y: 632.0 / 1024 }, // far shoulder tucked cleanly under white collar
+    shoulderR: { x: 556.0 / 1024, y: 632.0 / 1024 }, // near shoulder level with left under white collar
     armPivotX: 80,
     armPivotY: 46,
     armSpriteW: 160,
@@ -293,6 +293,7 @@
   const armLSprite = loadImage('./arm-l.png');
   const armRSprite = loadImage('./arm-r.png');
   const ltyLogoSprite = loadImage('./lty-logo.png');
+  const collarOverlaySprite = loadImage('./collar-overlay.png');
 
   const prefs = {
     showKeyBubbles: true,
@@ -1660,6 +1661,23 @@
     ctx.restore();
   }
 
+  function drawCollarOverlay(charX, charY, drawW, drawH, now, bodyShiftX, bodyBounceY, bodyTilt, pWeight) {
+    if (!collarOverlaySprite._loaded || pWeight >= 0.35) return;
+    const alpha = clamp(1 - pWeight * 3.2, 0, 1);
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const pivotX = charX + drawW * 0.45 + bodyShiftX;
+    const pivotY = charY + drawH * 0.62;
+    const breathScale = 1 + Math.sin(now * 0.0024) * 0.007;
+    ctx.translate(pivotX, pivotY + bodyBounceY);
+    ctx.rotate(bodyTilt);
+    ctx.scale(breathScale, 2 - breathScale);
+    ctx.translate(-pivotX, -pivotY);
+    ctx.drawImage(collarOverlaySprite, charX + bodyShiftX, charY, drawW, drawH);
+    ctx.restore();
+  }
+
   function drawParticlesAndKeyBubbles(now) {
     for (let i = state.keyBubbles.length - 1; i >= 0; i--) {
       const b = state.keyBubbles[i];
@@ -1878,13 +1896,7 @@
       };
     }
 
-    const mouseShrugY = (1 - pWeight) * (state.handL.onMouse ? 2 + state.mouseNY * 4.0 : 0);
-    const sL = transformShoulder(
-      SPRITE_META.shoulderL.x,
-      SPRITE_META.shoulderL.y,
-      1.5 * pWeight,
-      -4.5 * pWeight + mouseShrugY
-    );
+    const sL = transformShoulder(SPRITE_META.shoulderL.x, SPRITE_META.shoulderL.y, 1.5 * pWeight, -4.5 * pWeight);
     const sR = transformShoulder(SPRITE_META.shoulderR.x, SPRITE_META.shoulderR.y, -1.5 * pWeight, -4.5 * pWeight);
 
     // 3/4 eye-cover targets with gentle 1:1 foreground boost
@@ -1947,6 +1959,9 @@
     // Layer 3: Original 3D clay short arms (far arm slightly smaller, near arm slightly larger)
     drawSpriteArmFromPose(armLSprite, sL.x, sL.y, poseL, ARM_SCALE_L, false);
     drawSpriteArmFromPose(armRSprite, sR.x, sR.y, poseR, ARM_SCALE_R, true);
+
+    // Layer 3.5: Crisp white collar foreground overlap so arms emerge naturally from beneath the collar
+    drawCollarOverlay(CHAR_X, CHAR_Y, CHAR_W, CHAR_H, now, bodyShiftX, bounceY, bodyTilt, pWeight);
 
     // Layer 4: Mini Tianyi-blue laptop at front-left corner
     drawMiniLaptopForeground(now);
