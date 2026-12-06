@@ -1066,9 +1066,10 @@
     const gazeDy = rawGy * 4.5;
     const needMouthRedraw = activeExpr !== 'none';
 
-    // Extra blush when typing fast or happy
+    // Extra blush when typing fast, happy, or shyly covering eyes
     const extraBlush = Math.max(
       state.typingHeat * 0.45,
+      state.privacyCover.x * 0.25,
       activeExpr === 'happy' ? 0.55 : activeExpr === 'waiting' ? 0.25 : 0
     );
     if (extraBlush > 0.04) {
@@ -1115,11 +1116,12 @@
         ctx.beginPath();
         ctx.arc(ex, ey + 2, erx * 0.85, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
-      } else if (activeExpr === 'sleep' || blinkProg > 0.72) {
+      } else if (activeExpr === 'sleep' || blinkProg > 0.72 || state.privacyCover.x > 0.45) {
+        const arcHalf = state.privacyCover.x > 0.45 ? erx * 0.62 : erx * 0.78;
         ctx.lineWidth = 3.0;
         ctx.beginPath();
-        ctx.moveTo(ex - erx * 0.78, ey + 2);
-        ctx.quadraticCurveTo(ex, ey + 5.5, ex + erx * 0.78, ey + 2);
+        ctx.moveTo(ex - arcHalf, ey + 2);
+        ctx.quadraticCurveTo(ex, ey + 5.5, ex + arcHalf, ey + 2);
         ctx.stroke();
       } else if (activeExpr === 'error') {
         ctx.lineWidth = 3.0;
@@ -1375,15 +1377,17 @@
     ctx.fill();
   }
 
-  function computeArmPose(sx, sy, targetX, targetY, squash, maxLenScale = 1.09) {
+  function computeArmPose(sx, sy, targetX, targetY, squash, maxLenScale = 1.09, uniformBoost = 1.0) {
     const dx = targetX - sx;
     const dy = targetY - sy;
     const dist = Math.max(24, Math.hypot(dx, dy));
-    const nativeLen = SPRITE_META.armNativeReachPx * SPRITE_SCALE;
-    const lenScale = clamp(dist / nativeLen, 0.92, maxLenScale);
-    const widthScale = clamp(1 + (1 - lenScale) * 0.42 + squash * 0.08, 0.96, 1.07);
+    const baseNativeLen = SPRITE_META.armNativeReachPx * SPRITE_SCALE;
+    const nativeLen = baseNativeLen * uniformBoost;
+    const relLenScale = clamp(dist / nativeLen, 0.92, maxLenScale);
+    const lenScale = relLenScale * uniformBoost;
+    const widthScale = clamp(1 + (1 - relLenScale) * 0.42 + squash * 0.08, 0.96, 1.07) * uniformBoost;
     const ang = Math.atan2(dy, dx) - Math.PI * 0.5;
-    const actualReach = nativeLen * lenScale;
+    const actualReach = baseNativeLen * lenScale;
     return {
       ang,
       lenScale,
@@ -1645,15 +1649,15 @@
       SPRITE_META.shoulderL.x,
       SPRITE_META.shoulderL.y,
       1.5 * pWeight,
-      -3.5 * pWeight + mouseShrugY
+      -5.5 * pWeight + mouseShrugY
     );
-    const sR = transformShoulder(SPRITE_META.shoulderR.x, SPRITE_META.shoulderR.y, -1.5 * pWeight, -3.5 * pWeight);
+    const sR = transformShoulder(SPRITE_META.shoulderR.x, SPRITE_META.shoulderR.y, -1.5 * pWeight, -5.5 * pWeight);
 
-    // Eye targets for chubby hands in privacy mode (covers eyes naturally while keeping native 3D proportions)
-    const eyeLX = CHAR_X + bodyShiftX + CHAR_W * SPRITE_META.eyeL.cx + 1;
-    const eyeLY = CHAR_Y + CHAR_H * SPRITE_META.eyeL.cy + 5;
-    const eyeRX = CHAR_X + bodyShiftX + CHAR_W * SPRITE_META.eyeR.cx - 3;
-    const eyeRY = CHAR_Y + CHAR_H * SPRITE_META.eyeR.cy + 5;
+    // Eye targets for chubby hands in privacy mode (covers eyes completely with 1:1 foreground scaling)
+    const eyeLX = CHAR_X + bodyShiftX + CHAR_W * SPRITE_META.eyeL.cx - 0.5;
+    const eyeLY = CHAR_Y + CHAR_H * SPRITE_META.eyeL.cy - 1;
+    const eyeRX = CHAR_X + bodyShiftX + CHAR_W * SPRITE_META.eyeR.cx + 0.5;
+    const eyeRY = CHAR_Y + CHAR_H * SPRITE_META.eyeR.cy - 1;
     const privJitter =
       state.privacy && now - state.privacyTypingAt < 250 ? Math.sin(now * 0.04) * 2.2 : 0;
 
@@ -1662,15 +1666,17 @@
     const finalRX = deskRX * (1 - pWeight) + (eyeRX - privJitter) * pWeight;
     const finalRY = deskRY * (1 - pWeight) + eyeRY * pWeight;
 
+    const privBoost = 1 + 0.16 * pWeight;
     const poseL = computeArmPose(
       sL.x,
       sL.y,
       finalLX,
       finalLY,
       state.handL.squash,
-      state.handL.onMouse && pWeight < 0.1 ? 1.16 : 1.09
+      state.handL.onMouse && pWeight < 0.1 ? 1.16 : 1.09,
+      privBoost
     );
-    const poseR = computeArmPose(sR.x, sR.y, finalRX, finalRY, state.handR.squash, 1.09);
+    const poseR = computeArmPose(sR.x, sR.y, finalRX, finalRY, state.handR.squash, 1.09, privBoost);
 
     // Lock rendered mouse directly beneath actual chubby palm so it NEVER detaches or lags behind hand
     let renderMouseX = state.mousePosX.x;
