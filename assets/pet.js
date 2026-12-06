@@ -292,6 +292,7 @@
   const sprite = loadImage('./xiaoluobao-3q-rig.png');
   const armLSprite = loadImage('./arm-l.png');
   const armRSprite = loadImage('./arm-r.png');
+  const ltyLogoSprite = loadImage('./lty-logo.png');
 
   const prefs = {
     showKeyBubbles: true,
@@ -1558,7 +1559,7 @@
     lidGrad.addColorStop(1, '#4ba8dd');
     drawPoly([t0Out, t1Out, h1Out, h0Out], lidGrad, '#a8e5ff', 0.9, 'bevel');
 
-    // Fit Luo Tianyi signature logo (double-loop bun silhouette + ribbon bow + jade beads + LTY) onto A-side
+    // Fit official Luo Tianyi signature emblem (concentric rings + Devanagari Pa / 羽) onto A-side
     const lidCx = (t0Out.x + t1Out.x + h0Out.x + h1Out.x) * 0.25;
     const lidCy = (t0Out.y + t1Out.y + h0Out.y + h1Out.y) * 0.25;
     const ux = t1Out.x - t0Out.x;
@@ -1570,67 +1571,13 @@
     const ex = { x: ux / uLen, y: uy / uLen };
     const ey = { x: vx / vLen, y: vy / vLen };
 
-    ctx.save();
-    ctx.transform(ex.x, ex.y, ey.x, ey.y, lidCx, lidCy);
-    const logoAlpha = state.privacy ? 0.35 : 0.94;
-    ctx.strokeStyle = `rgba(255, 255, 255, ${logoAlpha})`;
-    ctx.fillStyle = `rgba(255, 255, 255, ${logoAlpha})`;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // Double-loop 8-shape hair bun emblem (∞)
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.moveTo(0, -3.5);
-    ctx.bezierCurveTo(-4.5, -8.8, -13.5, -8.2, -13.5, -3.5);
-    ctx.bezierCurveTo(-13.5, 1.2, -4.5, 1.8, 0, -3.5);
-    ctx.bezierCurveTo(4.5, -8.8, 13.5, -8.2, 13.5, -3.5);
-    ctx.bezierCurveTo(13.5, 1.2, 4.5, 1.8, 0, -3.5);
-    ctx.stroke();
-
-    // Twin-leaf top ribbon bow
-    ctx.beginPath();
-    ctx.moveTo(0, -6.2);
-    ctx.bezierCurveTo(-3.8, -12.6, -6.8, -11.4, -6.8, -11.4);
-    ctx.bezierCurveTo(-6.8, -9.2, -4.4, -7.2, 0, -6.2);
-    ctx.moveTo(0, -6.2);
-    ctx.bezierCurveTo(3.8, -12.6, 6.8, -11.4, 6.8, -11.4);
-    ctx.bezierCurveTo(6.8, -9.2, 4.4, -7.2, 0, -6.2);
-    ctx.fill();
-
-    // Jade trio hairpin beads
-    const beads = [
-      [-2.1, -4.4],
-      [2.1, -4.4],
-      [0, -6.1],
-    ];
-    for (const [bx, by] of beads) {
-      ctx.beginPath();
-      ctx.arc(bx, by, 1.65, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${logoAlpha})`;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(bx, by, 1.2, 0, Math.PI * 2);
-      ctx.fillStyle = state.privacy ? 'rgba(74, 222, 128, 0.45)' : '#4ade80';
-      ctx.fill();
+    if (ltyLogoSprite._loaded) {
+      ctx.save();
+      ctx.transform(ex.x, ex.y, ey.x, ey.y, lidCx, lidCy);
+      ctx.globalAlpha = state.privacy ? 0.35 : 0.94;
+      ctx.drawImage(ltyLogoSprite, -13.5, -13.5, 27, 27);
+      ctx.restore();
     }
-
-    // Subtle accent side lines + crisp L T Y wordmark
-    ctx.strokeStyle = `rgba(255, 255, 255, ${(logoAlpha * 0.65).toFixed(2)})`;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(-14.5, 9.2);
-    ctx.lineTo(-10.5, 9.2);
-    ctx.moveTo(10.5, 9.2);
-    ctx.lineTo(14.5, 9.2);
-    ctx.stroke();
-
-    ctx.fillStyle = `rgba(255, 255, 255, ${logoAlpha})`;
-    ctx.font = '700 6.8px "Segoe UI", "Microsoft YaHei", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('L T Y', 0, 9.2);
-    ctx.restore();
   }
 
   function computeArmPose(sx, sy, targetX, targetY, squash, baseArmScale, maxLenScale = 1.09, uniformBoost = 1.0) {

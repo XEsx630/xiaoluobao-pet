@@ -7,7 +7,7 @@
           "hooks": [
             {
               "type": "command",
-              "command": "cmd /c \"<PATH_TO_KUROCAT_EXE>\" --hook --source Antigravity --port 27420",
+              "command": "cmd /c \"curl.exe -sS --max-time 2 -X POST \\\"http://127.0.0.1:27420/hook?source=Antigravity\\\" -H \\\"Content-Type: application/json\\\" --data-binary @- >nul 2>nul & exit /b 0\"",
               "timeout": 5
             }
           ]
@@ -19,7 +19,7 @@
           "hooks": [
             {
               "type": "command",
-              "command": "cmd /c \"<PATH_TO_KUROCAT_EXE>\" --hook --source Antigravity --port 27420",
+              "command": "cmd /c \"curl.exe -sS --max-time 2 -X POST \\\"http://127.0.0.1:27420/hook?source=Antigravity\\\" -H \\\"Content-Type: application/json\\\" --data-binary @- >nul 2>nul & exit /b 0\"",
               "timeout": 5
             }
           ]
@@ -31,7 +31,7 @@
           "hooks": [
             {
               "type": "command",
-              "command": "cmd /c \"<PATH_TO_KUROCAT_EXE>\" --hook --source Antigravity --port 27420",
+              "command": "cmd /c \"curl.exe -sS --max-time 2 -X POST \\\"http://127.0.0.1:27420/hook?source=Antigravity\\\" -H \\\"Content-Type: application/json\\\" --data-binary @- >nul 2>nul & exit /b 0\"",
               "timeout": 5
             }
           ]
@@ -43,7 +43,7 @@
           "hooks": [
             {
               "type": "command",
-              "command": "cmd /c \"<PATH_TO_KUROCAT_EXE>\" --hook --source Antigravity --port 27420",
+              "command": "cmd /c \"curl.exe -sS --max-time 2 -X POST \\\"http://127.0.0.1:27420/hook?source=Antigravity\\\" -H \\\"Content-Type: application/json\\\" --data-binary @- >nul 2>nul & exit /b 0\"",
               "timeout": 5
             }
           ]
