@@ -66,10 +66,10 @@
 
   // Desk regions in (u, v) coordinates
   const DESK = {
-    matU0: -120,
+    matU0: -76,
     matU1: 112,
     matV0: -44,
-    matV1: 66,
+    matV1: 78,
     matDepth: 8,
     // Keyboard positioned slightly right in front of torso
     kbU0: -6,
@@ -83,11 +83,11 @@
     padU1: -12,
     padV0: -28,
     padV1: 14,
-    // Mini Tianyi-blue laptop rotated 90 deg at front-left, facing Luo Tianyi directly along -v
-    lapU0: -108,
-    lapU1: -44,
-    lapV0: 18,
-    lapV1: 56,
+    // Mini Tianyi-blue laptop positioned directly in front of Luo Tianyi (ahead of mouse & keyboard)
+    lapU0: -32,
+    lapU1: 52,
+    lapV0: 26,
+    lapV1: 66,
   };
 
   // Full 65% Windows VK map matching KuroCat/src/keyboardLayout.ts (15U x 5 rows)
@@ -1347,7 +1347,7 @@
     // Soft ambient screen glow cast onto desk surface from the mini laptop!
     const hasActiveAI = agentController.bubbles.size > 0;
     const glowPulse = state.privacy ? 0.10 : hasActiveAI ? 0.24 + 0.06 * Math.sin(now * 0.004) : 0.18;
-    const glowCenter = deskPt(-72, 16, 0.5);
+    const glowCenter = deskPt(10, 20, 0.5);
     const scrGlow = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 4, glowCenter.x, glowCenter.y, 76);
     scrGlow.addColorStop(0, `rgba(102, 204, 255, ${glowPulse.toFixed(3)})`);
     scrGlow.addColorStop(1, 'rgba(102, 204, 255, 0)');
@@ -1485,7 +1485,7 @@
     ctx.restore();
   }
 
-  // Layer 5 foreground prop: cute 3D clay mini Tianyi-blue laptop rotated to face Luo Tianyi (-v)
+  // Layer 5 foreground prop: cute 3D clay mini Tianyi-blue laptop directly in front of Luo Tianyi (-v)
   function drawMiniLaptopForeground(now) {
     const u0 = DESK.lapU0;
     const u1 = DESK.lapU1;
@@ -1500,27 +1500,27 @@
     // 2. Silver-white aluminum base deck (u0..u1, v0..v1, z=0.5..5.2)
     drawPrism3D(u0, u1, v0, v1, 0.5, 5.2, '#f0f3f7', '#b9c4cf', '#cfd8e2', 'rgba(255,255,255,0.85)');
 
-    // Trackpad (-v side facing Luo Tianyi) & 3x5 mini sky-blue chicklet keys (+v hinge side)
+    // Trackpad (-v side facing Luo Tianyi) & 3x6 mini sky-blue chicklet keys (+v hinge side)
     drawPoly(
       [
-        deskPt(u0 + 20, v0 + 3, 5.4),
-        deskPt(u1 - 20, v0 + 3, 5.4),
-        deskPt(u1 - 20, v0 + 13, 5.4),
-        deskPt(u0 + 20, v0 + 13, 5.4),
+        deskPt(u0 + 26, v0 + 3, 5.4),
+        deskPt(u1 - 26, v0 + 3, 5.4),
+        deskPt(u1 - 26, v0 + 13, 5.4),
+        deskPt(u0 + 26, v0 + 13, 5.4),
       ],
       '#dde5ee'
     );
     const keyRows = 3;
-    const keyCols = 5;
+    const keyCols = 6;
     for (let r = 0; r < keyRows; r++) {
-      const kv0 = v0 + 16 + r * 7.2;
+      const kv0 = v0 + 16 + r * 7.5;
       for (let c = 0; c < keyCols; c++) {
-        const ku0 = u0 + 7 + c * 10.2;
+        const ku0 = u0 + 7 + c * 11.8;
         drawPoly(
           [
             deskPt(ku0, kv0, 5.6),
-            deskPt(ku0 + 8.2, kv0, 5.6),
-            deskPt(ku0 + 8.2, kv0 + 5.6, 5.6),
+            deskPt(ku0 + 9.4, kv0, 5.6),
+            deskPt(ku0 + 9.4, kv0 + 5.6, 5.6),
             deskPt(ku0, kv0 + 5.6, 5.6),
           ],
           '#82d2fa'
@@ -1529,12 +1529,12 @@
     }
 
     // Hinge bar along v = v1
-    drawPrism3D(u0 + 8, u1 - 8, v1 - 1.5, v1 + 0.5, 5.2, 6.2, '#9eb4c7', '#89a1b6', '#7b93a8');
+    drawPrism3D(u0 + 10, u1 - 10, v1 - 1.5, v1 + 0.5, 5.2, 6.2, '#9eb4c7', '#89a1b6', '#7b93a8');
 
     // 3. Cute chunky Tianyi-blue laptop lid hinged at v = v1, screen facing -v (Luo Tianyi) & lid back facing viewer
     const lidTopV = v1 + 11;
-    const lidZTop = 43;
-    const lidThickV = 3.6;
+    const lidZTop = 48;
+    const lidThickV = 3.8;
 
     const h0 = deskPt(u0, v1, 4.8);
     const h1 = deskPt(u1, v1, 4.8);
@@ -1558,7 +1558,7 @@
     lidGrad.addColorStop(1, '#4ba8dd');
     drawPoly([t0Out, t1Out, h1Out, h0Out], lidGrad, '#a8e5ff', 0.9, 'bevel');
 
-    // Fit white double eighth-note (♫) cleanly to the A-side parallelogram basis
+    // Fit Luo Tianyi signature logo (double-loop bun silhouette + ribbon bow + jade beads + LTY) onto A-side
     const lidCx = (t0Out.x + t1Out.x + h0Out.x + h1Out.x) * 0.25;
     const lidCy = (t0Out.y + t1Out.y + h0Out.y + h1Out.y) * 0.25;
     const ux = t1Out.x - t0Out.x;
@@ -1572,22 +1572,64 @@
 
     ctx.save();
     ctx.transform(ex.x, ex.y, ey.x, ey.y, lidCx, lidCy);
-    const noteAlpha = state.privacy ? 0.35 : 0.90;
-    ctx.fillStyle = `rgba(255, 255, 255, ${noteAlpha})`;
-    ctx.strokeStyle = `rgba(255, 255, 255, ${noteAlpha})`;
-    ctx.lineWidth = 1.65;
+    const logoAlpha = state.privacy ? 0.35 : 0.94;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${logoAlpha})`;
+    ctx.fillStyle = `rgba(255, 255, 255, ${logoAlpha})`;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    // Double-loop 8-shape hair bun emblem (∞)
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.ellipse(-3.6, 4.2, 2.3, 1.7, -0.35, 0, Math.PI * 2);
-    ctx.ellipse(3.4, 3.0, 2.3, 1.7, -0.35, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-1.6, 3.8);
-    ctx.lineTo(-1.6, -4.2);
-    ctx.lineTo(5.4, -5.4);
-    ctx.lineTo(5.4, 2.6);
+    ctx.moveTo(0, -3.5);
+    ctx.bezierCurveTo(-4.5, -8.8, -13.5, -8.2, -13.5, -3.5);
+    ctx.bezierCurveTo(-13.5, 1.2, -4.5, 1.8, 0, -3.5);
+    ctx.bezierCurveTo(4.5, -8.8, 13.5, -8.2, 13.5, -3.5);
+    ctx.bezierCurveTo(13.5, 1.2, 4.5, 1.8, 0, -3.5);
     ctx.stroke();
+
+    // Twin-leaf top ribbon bow
+    ctx.beginPath();
+    ctx.moveTo(0, -6.2);
+    ctx.bezierCurveTo(-3.8, -12.6, -6.8, -11.4, -6.8, -11.4);
+    ctx.bezierCurveTo(-6.8, -9.2, -4.4, -7.2, 0, -6.2);
+    ctx.moveTo(0, -6.2);
+    ctx.bezierCurveTo(3.8, -12.6, 6.8, -11.4, 6.8, -11.4);
+    ctx.bezierCurveTo(6.8, -9.2, 4.4, -7.2, 0, -6.2);
+    ctx.fill();
+
+    // Jade trio hairpin beads
+    const beads = [
+      [-2.1, -4.4],
+      [2.1, -4.4],
+      [0, -6.1],
+    ];
+    for (const [bx, by] of beads) {
+      ctx.beginPath();
+      ctx.arc(bx, by, 1.65, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 255, 255, ${logoAlpha})`;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(bx, by, 1.2, 0, Math.PI * 2);
+      ctx.fillStyle = state.privacy ? 'rgba(74, 222, 128, 0.45)' : '#4ade80';
+      ctx.fill();
+    }
+
+    // Subtle accent side lines + crisp L T Y wordmark
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(logoAlpha * 0.65).toFixed(2)})`;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-14.5, 9.2);
+    ctx.lineTo(-10.5, 9.2);
+    ctx.moveTo(10.5, 9.2);
+    ctx.lineTo(14.5, 9.2);
+    ctx.stroke();
+
+    ctx.fillStyle = `rgba(255, 255, 255, ${logoAlpha})`;
+    ctx.font = '700 6.8px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('L T Y', 0, 9.2);
     ctx.restore();
   }
 
