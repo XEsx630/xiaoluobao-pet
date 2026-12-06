@@ -52,6 +52,14 @@ namespace XiaoLuoBaoHelper
         private static int _privacyActive = 0;
         private static long _lastMouseMoveTick = 0;
         private static long _lastPrivacyTypeTick = 0;
+        private static long _lastMetricsTick = 0;
+        private static int _vx = 0;
+        private static int _vy = 0;
+        private static int _vw = 1920;
+        private static int _vh = 1080;
+
+        private static AutomationFocusChangedEventHandler _focusHandler;
+        private static readonly AutoResetEvent _focusSignal = new AutoResetEvent(true);
 
         private static readonly object _vkLock = new object();
         private static readonly HashSet<int> _heldVks = new HashSet<int>();
@@ -265,9 +273,13 @@ namespace XiaoLuoBaoHelper
 
         private static void RequestQuit()
         {
-            if (Interlocked.Exchange(ref _stopping, 1) == 0 && _uiThreadId != 0)
+            if (Interlocked.Exchange(ref _stopping, 1) == 0)
             {
-                PostThreadMessage(_uiThreadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero);
+                try { _focusSignal.Set(); } catch { }
+                if (_uiThreadId != 0)
+                {
+                    PostThreadMessage(_uiThreadId, WM_QUIT, IntPtr.Zero, IntPtr.Zero);
+                }
             }
         }
 
@@ -349,12 +361,17 @@ namespace XiaoLuoBaoHelper
                         if ((now - prev) * 1000 / Stopwatch.Frequency >= 16)
                         {
                             Interlocked.Exchange(ref _lastMouseMoveTick, now);
-                            int vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
-                            int vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
-                            int vw = Math.Max(1, GetSystemMetrics(SM_CXVIRTUALSCREEN));
-                            int vh = Math.Max(1, GetSystemMetrics(SM_CYVIRTUALSCREEN));
-                            double nx = Math.Max(0.0, Math.Min(1.0, (double)(info.pt.x - vx) / (double)vw));
-                            double ny = Math.Max(0.0, Math.Min(1.0, (double)(info.pt.y - vy) / (double)vh));
+                            long prevM = Interlocked.Read(ref _lastMetricsTick);
+                            if (prevM == 0 || (now - prevM) * 1000 / Stopwatch.Frequency >= 3000)
+                            {
+                                Interlocked.Exchange(ref _lastMetricsTick, now);
+                                _vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
+                                _vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+                                _vw = Math.Max(1, GetSystemMetrics(SM_CXVIRTUALSCREEN));
+                                _vh = Math.Max(1, GetSystemMetrics(SM_CYVIRTUALSCREEN));
+                            }
+                            double nx = Math.Max(0.0, Math.Min(1.0, (double)(info.pt.x - _vx) / (double)_vw));
+                            double ny = Math.Max(0.0, Math.Min(1.0, (double)(info.pt.y - _vy) / (double)_vh));
                             Enqueue(
                                 "{\"kind\":\"mouseMove\",\"nx\":"
                                     + nx.ToString("0.000", CultureInfo.InvariantCulture)
@@ -429,39 +446,80 @@ namespace XiaoLuoBaoHelper
             return false;
         }
 
+        private static void OnFocusChanged(object sender, AutomationFocusChangedEventArgs e)
+        {
+            try
+            {
+                _focusSignal.Set();
+            }
+            catch
+            {
+                // Ignore during shutdown
+            }
+        }
+
         private static void PrivacyMonitorLoop()
         {
             bool currentPrivacy = false;
             int nonPwdStreak = 0;
 
-            while (Volatile.Read(ref _stopping) == 0)
+            try
             {
-                bool isPwd = IsFocusedPasswordField();
-                if (isPwd)
+                _focusHandler = new AutomationFocusChangedEventHandler(OnFocusChanged);
+                Automation.AddAutomationFocusChangedEventHandler(_focusHandler);
+            }
+            catch
+            {
+                _focusHandler = null;
+            }
+
+            try
+            {
+                while (Volatile.Read(ref _stopping) == 0)
                 {
-                    nonPwdStreak = 0;
-                    if (!currentPrivacy)
+                    bool isPwd = IsFocusedPasswordField();
+                    if (isPwd)
                     {
-                        currentPrivacy = true;
-                        Interlocked.Exchange(ref _privacyActive, 1);
-                        lock (_vkLock)
+                        nonPwdStreak = 0;
+                        if (!currentPrivacy)
                         {
-                            _heldVks.Clear();
+                            currentPrivacy = true;
+                            Interlocked.Exchange(ref _privacyActive, 1);
+                            lock (_vkLock)
+                            {
+                                _heldVks.Clear();
+                            }
+                            Enqueue("{\"kind\":\"privacy\",\"active\":true}");
                         }
-                        Enqueue("{\"kind\":\"privacy\",\"active\":true}");
                     }
-                }
-                else if (currentPrivacy)
-                {
-                    nonPwdStreak++;
-                    if (nonPwdStreak >= 2)
+                    else if (currentPrivacy)
                     {
-                        currentPrivacy = false;
-                        Interlocked.Exchange(ref _privacyActive, 0);
-                        Enqueue("{\"kind\":\"privacy\",\"active\":false}");
+                        nonPwdStreak++;
+                        if (nonPwdStreak >= 2)
+                        {
+                            currentPrivacy = false;
+                            Interlocked.Exchange(ref _privacyActive, 0);
+                            Enqueue("{\"kind\":\"privacy\",\"active\":false}");
+                        }
+                    }
+
+                    int waitMs = currentPrivacy ? 180 : (_focusHandler != null ? 1500 : 250);
+                    _focusSignal.WaitOne(waitMs);
+                }
+            }
+            finally
+            {
+                if (_focusHandler != null)
+                {
+                    try
+                    {
+                        Automation.RemoveAutomationFocusChangedEventHandler(_focusHandler);
+                    }
+                    catch
+                    {
+                        // Ignore cleanup error
                     }
                 }
-                Thread.Sleep(180);
             }
         }
     }

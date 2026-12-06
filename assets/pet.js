@@ -43,6 +43,7 @@
     },
     blushL: { cx: 0.3172, cy: 0.494, rx: 0.021, ry: 0.018 },
     blushR: { cx: 0.5608, cy: 0.4967, rx: 0.044, ry: 0.022 },
+    collarRect: { x: 410 / 1024, y: 576 / 1024, w: 180 / 1024, h: 83 / 1024 },
     shoulderL: { x: 416.0 / 1024, y: 632.0 / 1024 }, // far shoulder tucked cleanly under white collar
     shoulderR: { x: 556.0 / 1024, y: 632.0 / 1024 }, // near shoulder level with left under white collar
     armPivotX: 80,
@@ -190,6 +191,9 @@
     return spec;
   });
 
+  // Pre-sorted back-to-front keycap order (u + v projection depth never changes at runtime)
+  const sortedKeys = keysWithGeom.slice().sort((a, b) => (a.cv - b.cv) || (a.cu - b.cu));
+
   const LEFT_CODING_VKS = [0x41, 0x53, 0x44, 0x46, 0x45, 0x52, 0x54, 0x57, 0x43, 0x56, 0x5a, 0x58];
   const RIGHT_CODING_VKS = [0x4a, 0x4b, 0x4c, 0x49, 0x4f, 0x55, 0x4e, 0x4d, 0xbc, 0xbe, 0x20, 0x0d];
 
@@ -274,7 +278,17 @@
   const audio = new ChimeAudio();
 
   const canvas = document.getElementById('pet-canvas');
-  const ctx = canvas.getContext('2d');
+  const mainCtx = canvas.getContext('2d');
+  let ctx = mainCtx;
+  function withCanvasCtx(targetCtx, fn) {
+    const prev = ctx;
+    ctx = targetCtx;
+    try {
+      fn();
+    } finally {
+      ctx = prev;
+    }
+  }
   const stageEl = document.getElementById('stage');
   const bubbleStackEl = document.getElementById('agent-bubble-stack');
   const privacyBadgeEl = document.getElementById('privacy-badge');
@@ -967,6 +981,9 @@
       case 'pat':
         triggerPat(true);
         break;
+      case 'visibility':
+        if (!isDemoMode) setRenderPaused(!payload.visible);
+        break;
       case 'prefs':
         if (typeof payload.showKeyBubbles === 'boolean') {
           prefs.showKeyBubbles = payload.showKeyBubbles;
@@ -1340,7 +1357,28 @@
     ctx.restore();
   }
 
-  function drawObliqueDeskAndPeripherals(mx, my, mouseU, mouseV, now) {
+  // Static offscreen 3D caches rebuilt only on resize, logo load, or privacy toggle
+  const staticCache = {
+    w: 0,
+    h: 0,
+    logoLoaded: false,
+    laptopPrivacy: null,
+    deskBaseCanvas: document.createElement('canvas'),
+    deskStaticFullCanvas: document.createElement('canvas'),
+    laptopStaticCanvas: document.createElement('canvas'),
+  };
+
+  const perfStats = {
+    framesRendered: 0,
+    targetFps: 60,
+    cacheRebuilds: 0,
+    lastDrawMs: 0,
+    paused: false,
+    usedStaticDeskCache: false,
+  };
+  window.__xlbPerf = perfStats;
+
+  function drawDeskMatAndKeyboardShell() {
     // 1. Oblique 3D clay desk mat: chunky Tianyi-blue outer rim + matte cream inner surface
     ctx.save();
     ctx.shadowColor = 'rgba(10, 24, 46, 0.40)';
@@ -1372,18 +1410,6 @@
     ctx.lineWidth = 1.0;
     ctx.stroke();
 
-    // Subtle soft ambient screen glow ahead of the mini laptop
-    const hasActiveAI = agentController.bubbles.size > 0;
-    const glowPulse = state.privacy ? 0.06 : hasActiveAI ? 0.11 + 0.03 * Math.sin(now * 0.004) : 0.08;
-    const glowCenter = deskPt(-5, 16, 0.5);
-    const scrGlow = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 4, glowCenter.x, glowCenter.y, 58);
-    scrGlow.addColorStop(0, `rgba(102, 204, 255, ${glowPulse.toFixed(3)})`);
-    scrGlow.addColorStop(1, 'rgba(102, 204, 255, 0)');
-    ctx.fillStyle = scrGlow;
-    ctx.beginPath();
-    ctx.arc(glowCenter.x, glowCenter.y, 58, 0, Math.PI * 2);
-    ctx.fill();
-
     // 2. Chunky matte cream 3D candy 65% keyboard shell
     roundDeskQuadPath(DESK.kbU0 - 2.0, DESK.kbU1 + 2.0, DESK.kbV0 - 1.5, DESK.kbV1 + 2.2, 0.35, 7.5, 7.5);
     ctx.fillStyle = 'rgba(20, 36, 58, 0.22)';
@@ -1400,12 +1426,15 @@
     ctx.strokeStyle = '#d7d0c2';
     ctx.lineWidth = 0.9;
     ctx.stroke();
+  }
 
-    // 3. Chunky 3D extruded candy keycaps sorted back-to-front along (u + v)
-    const sortedKeys = keysWithGeom.slice().sort((a, b) => (a.cv - b.cv) || (a.cu - b.cu));
+  function drawKeycaps3D(useLivePress) {
     for (const k of sortedKeys) {
-      const ks = keyStates.get(k.id);
-      const press = ks ? ks.press : 0;
+      let press = 0;
+      if (useLivePress) {
+        const ks = keyStates.get(k.id);
+        press = ks ? ks.press : 0;
+      }
       const zBot = 6.2;
       const zTop = Math.max(7.2, 10.6 - press * 2.4);
 
@@ -1437,79 +1466,9 @@
 
       drawPrism3D(k.u0, k.u0 + k.uw, k.v0, k.v0 + k.vh, zBot, zTop, topCol, leftCol, frontCol, strokeCol);
     }
-
-    // 4. Chubby 3D pebble wireless mouse resting directly on the cream desk mat
-    const mouseAngle = Math.atan2(AXIS_V.y, AXIS_V.x) - Math.PI * 0.5;
-    const mw = 27;
-    const mh = 35;
-    ctx.save();
-    ctx.translate(mx + 1.5, my + 3.2);
-    ctx.rotate(mouseAngle);
-    ctx.fillStyle = 'rgba(20, 38, 64, 0.24)';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, mw * 0.56, mh * 0.52, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(mx, my);
-    ctx.rotate(mouseAngle);
-
-    // Thick visible Tianyi-blue egg lower shell
-    const baseGrad = ctx.createLinearGradient(-mw * 0.5, 0, mw * 0.5, mh * 0.4);
-    baseGrad.addColorStop(0, '#75cbf9');
-    baseGrad.addColorStop(1, '#56afe7');
-    ctx.fillStyle = baseGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, 3.0, mw * 0.52, mh * 0.49, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tall plump matte cream upper dome
-    const mGrad = ctx.createRadialGradient(-3.5, -5, 2, 0, -1, mh * 0.65);
-    mGrad.addColorStop(0, '#ffffff');
-    mGrad.addColorStop(0.7, '#f7f4eb');
-    mGrad.addColorStop(1, '#d8e1ea');
-    ctx.fillStyle = mGrad;
-    ctx.beginPath();
-    ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (state.mouseLeft) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = 'rgba(102, 204, 255, 0.45)';
-      ctx.fillRect(0, 1, mw * 0.55, mh * 0.55);
-      ctx.restore();
-    }
-    if (state.mouseRight) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = 'rgba(102, 204, 255, 0.45)';
-      ctx.fillRect(-mw * 0.55, 1, mw * 0.55, mh * 0.55);
-      ctx.restore();
-    }
-
-    ctx.strokeStyle = 'rgba(145, 175, 200, 0.55)';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(-mw * 0.44, 0.8);
-    ctx.lineTo(mw * 0.44, 0.8);
-    ctx.stroke();
-
-    const wheelActive = performance.now() - state.mouseWheelAt < 220;
-    ctx.fillStyle = wheelActive ? '#38bdf8' : '#65c2f6';
-    ctx.beginPath();
-    ctx.roundRect(-2.1, 3.0, 4.2, 7.2, 2.1);
-    ctx.fill();
-    ctx.restore();
   }
 
-  // Layer 5 foreground prop: tall chunky rounded 3D clay mini Tianyi-blue laptop with official emblem
-  function drawMiniLaptopForeground(now) {
+  function drawMiniLaptopGeometry() {
     const u0 = DESK.lapU0;
     const u1 = DESK.lapU1;
     const v0 = DESK.lapV0;
@@ -1622,6 +1581,157 @@
     }
   }
 
+  function ensureStaticCaches(targetW, targetH, s, offX, offY) {
+    const sizeChanged = staticCache.w !== targetW || staticCache.h !== targetH;
+    const logoFlag = Boolean(ltyLogoSprite._loaded);
+    const privFlag = Boolean(state.privacy);
+
+    if (sizeChanged) {
+      staticCache.w = targetW;
+      staticCache.h = targetH;
+
+      staticCache.deskBaseCanvas.width = targetW;
+      staticCache.deskBaseCanvas.height = targetH;
+      const baseCtx = staticCache.deskBaseCanvas.getContext('2d');
+      baseCtx.setTransform(1, 0, 0, 1, 0, 0);
+      baseCtx.clearRect(0, 0, targetW, targetH);
+      baseCtx.setTransform(s, 0, 0, s, offX, offY);
+      withCanvasCtx(baseCtx, drawDeskMatAndKeyboardShell);
+
+      staticCache.deskStaticFullCanvas.width = targetW;
+      staticCache.deskStaticFullCanvas.height = targetH;
+      const fullCtx = staticCache.deskStaticFullCanvas.getContext('2d');
+      fullCtx.setTransform(1, 0, 0, 1, 0, 0);
+      fullCtx.clearRect(0, 0, targetW, targetH);
+      fullCtx.drawImage(staticCache.deskBaseCanvas, 0, 0);
+      fullCtx.setTransform(s, 0, 0, s, offX, offY);
+      withCanvasCtx(fullCtx, () => drawKeycaps3D(false));
+      perfStats.cacheRebuilds += 1;
+    }
+
+    if (sizeChanged || staticCache.logoLoaded !== logoFlag || staticCache.laptopPrivacy !== privFlag) {
+      staticCache.logoLoaded = logoFlag;
+      staticCache.laptopPrivacy = privFlag;
+      staticCache.laptopStaticCanvas.width = targetW;
+      staticCache.laptopStaticCanvas.height = targetH;
+      const lapCtx = staticCache.laptopStaticCanvas.getContext('2d');
+      lapCtx.setTransform(1, 0, 0, 1, 0, 0);
+      lapCtx.clearRect(0, 0, targetW, targetH);
+      lapCtx.setTransform(s, 0, 0, s, offX, offY);
+      withCanvasCtx(lapCtx, drawMiniLaptopGeometry);
+      if (!sizeChanged) perfStats.cacheRebuilds += 1;
+    }
+  }
+
+  function drawObliqueDeskAndPeripherals(mx, my, mouseU, mouseV, now, hasPressedKey) {
+    // 1-3. Blit cached 3D desk mat + candy keyboard shell (+ static or live keycaps)
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!hasPressedKey) {
+      ctx.drawImage(staticCache.deskStaticFullCanvas, 0, 0);
+      perfStats.usedStaticDeskCache = true;
+    } else {
+      ctx.drawImage(staticCache.deskBaseCanvas, 0, 0);
+      perfStats.usedStaticDeskCache = false;
+    }
+    ctx.restore();
+
+    if (hasPressedKey) {
+      drawKeycaps3D(true);
+    }
+
+    // Subtle soft ambient screen glow ahead of the mini laptop
+    const hasActiveAI = agentController.bubbles.size > 0;
+    if (hasActiveAI || !state.privacy) {
+      const glowPulse = state.privacy ? 0.06 : hasActiveAI ? 0.11 + 0.03 * Math.sin(now * 0.004) : 0.08;
+      const glowCenter = deskPt(-5, 16, 0.5);
+      const scrGlow = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 4, glowCenter.x, glowCenter.y, 58);
+      scrGlow.addColorStop(0, `rgba(102, 204, 255, ${glowPulse.toFixed(3)})`);
+      scrGlow.addColorStop(1, 'rgba(102, 204, 255, 0)');
+      ctx.fillStyle = scrGlow;
+      ctx.beginPath();
+      ctx.arc(glowCenter.x, glowCenter.y, 58, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 4. Chubby 3D pebble wireless mouse resting directly on the cream desk mat
+    const mouseAngle = Math.atan2(AXIS_V.y, AXIS_V.x) - Math.PI * 0.5;
+    const mw = 27;
+    const mh = 35;
+    ctx.save();
+    ctx.translate(mx + 1.5, my + 3.2);
+    ctx.rotate(mouseAngle);
+    ctx.fillStyle = 'rgba(20, 38, 64, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, mw * 0.56, mh * 0.52, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(mouseAngle);
+
+    // Thick visible Tianyi-blue egg lower shell
+    const baseGrad = ctx.createLinearGradient(-mw * 0.5, 0, mw * 0.5, mh * 0.4);
+    baseGrad.addColorStop(0, '#75cbf9');
+    baseGrad.addColorStop(1, '#56afe7');
+    ctx.fillStyle = baseGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 3.0, mw * 0.52, mh * 0.49, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tall plump matte cream upper dome
+    const mGrad = ctx.createRadialGradient(-3.5, -5, 2, 0, -1, mh * 0.65);
+    mGrad.addColorStop(0, '#ffffff');
+    mGrad.addColorStop(0.7, '#f7f4eb');
+    mGrad.addColorStop(1, '#d8e1ea');
+    ctx.fillStyle = mGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (state.mouseLeft) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(102, 204, 255, 0.45)';
+      ctx.fillRect(0, 1, mw * 0.55, mh * 0.55);
+      ctx.restore();
+    }
+    if (state.mouseRight) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(102, 204, 255, 0.45)';
+      ctx.fillRect(-mw * 0.55, 1, mw * 0.55, mh * 0.55);
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = 'rgba(145, 175, 200, 0.55)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(-mw * 0.44, 0.8);
+    ctx.lineTo(mw * 0.44, 0.8);
+    ctx.stroke();
+
+    const wheelActive = performance.now() - state.mouseWheelAt < 220;
+    ctx.fillStyle = wheelActive ? '#38bdf8' : '#65c2f6';
+    ctx.beginPath();
+    ctx.roundRect(-2.1, 3.0, 4.2, 7.2, 2.1);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Layer 5 foreground prop: blit pre-rendered chunky rounded 3D mini laptop + official emblem
+  function drawMiniLaptopForeground() {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(staticCache.laptopStaticCanvas, 0, 0);
+    ctx.restore();
+  }
+
   function computeArmPose(sx, sy, targetX, targetY, squash, baseArmScale, maxLenScale = 1.09, uniformBoost = 1.0) {
     const dx = targetX - sx;
     const dy = targetY - sy;
@@ -1674,7 +1784,14 @@
     ctx.rotate(bodyTilt);
     ctx.scale(breathScale, 2 - breathScale);
     ctx.translate(-pivotX, -pivotY);
-    ctx.drawImage(collarOverlaySprite, charX + bodyShiftX, charY, drawW, drawH);
+    const cr = SPRITE_META.collarRect;
+    ctx.drawImage(
+      collarOverlaySprite,
+      charX + bodyShiftX + drawW * cr.x,
+      charY + drawH * cr.y,
+      drawW * cr.w,
+      drawH * cr.h
+    );
     ctx.restore();
   }
 
@@ -1748,11 +1865,90 @@
     }
   }
 
+  const params = new URLSearchParams(window.location.search);
+  const demo = params.get('demo');
+  const isDemoMode = Boolean(demo);
+
   let lastFrameAt = performance.now();
+  let lastRenderTime = 0;
   let lastSleepZAt = 0;
+  let renderPaused = false;
+  let rafId = 0;
+
+  function scheduleTick() {
+    if (!renderPaused && !rafId) {
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function setRenderPaused(paused) {
+    const next = Boolean(paused);
+    if (renderPaused === next) return;
+    renderPaused = next;
+    perfStats.paused = next;
+    if (next) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else {
+      lastFrameAt = performance.now();
+      lastRenderTime = 0;
+      scheduleTick();
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!isDemoMode) setRenderPaused(document.hidden);
+  });
+
+  function computeTargetFps(now, hasPressedKey) {
+    if (isDemoMode) return 60;
+    const activeMotion =
+      now - state.lastInputAt < 2500 ||
+      now - state.lastKeyAt < 1800 ||
+      now - state.lastMouseAt < 1800 ||
+      hasPressedKey ||
+      state.keyBubbles.length > 0 ||
+      state.particles.length > 0 ||
+      agentController.autoTyping ||
+      dragInfo !== null ||
+      Math.abs(state.privacyCover.v) > 0.01 ||
+      Math.abs(state.bounceY.v) > 0.2 ||
+      Math.abs(state.headTilt.v) > 0.005 ||
+      Math.abs(state.handL.x.v) > 0.3 ||
+      Math.abs(state.handL.y.v) > 0.3 ||
+      Math.abs(state.handR.x.v) > 0.3 ||
+      Math.abs(state.handR.y.v) > 0.3 ||
+      (now >= state.blinkStartAt && now - state.blinkStartAt <= state.blinkDur + 30);
+    if (activeMotion) return 60;
+    if (state.sleeping) return 15;
+    return 24;
+  }
 
   function tick(now) {
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000));
+    rafId = 0;
+    if (renderPaused) return;
+
+    let hasAnyKeyActive = false;
+    for (const ks of keyStates.values()) {
+      if (ks.held || ks.press > 0.008) {
+        hasAnyKeyActive = true;
+        break;
+      }
+    }
+
+    const targetFps = computeTargetFps(now, hasAnyKeyActive);
+    perfStats.targetFps = targetFps;
+    const minIntervalMs = targetFps === 60 ? 15.5 : targetFps === 24 ? 41 : 65;
+    if (!isDemoMode && lastRenderTime > 0 && now - lastRenderTime < minIntervalMs) {
+      scheduleTick();
+      return;
+    }
+
+    const drawStartMs = performance.now();
+    lastRenderTime = now;
+    const dt = Math.min(0.085, Math.max(0.001, (now - lastFrameAt) / 1000));
     lastFrameAt = now;
 
     const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
@@ -1802,9 +1998,14 @@
     const targetHeat = Math.min(1, state.keyStrikeTimes.length / 8);
     state.typingHeat += (targetHeat - state.typingHeat) * Math.min(1, dt * 6);
 
+    let hasPressedKey = false;
     for (const ks of keyStates.values()) {
       const targetPress = ks.held ? 1 : 0;
-      ks.press += (targetPress - ks.press) * Math.min(1, dt * 24);
+      if (ks.press > 0.008 || targetPress > 0) {
+        ks.press += (targetPress - ks.press) * Math.min(1, dt * 24);
+        if (ks.press <= 0.004 && !ks.held) ks.press = 0;
+        if (ks.press > 0.008) hasPressedKey = true;
+      }
     }
 
     if (!state.privacy) {
@@ -1941,20 +2142,23 @@
       state.mousePosY.x = renderMouseY;
     }
 
+    const scaleX = targetW / LOGICAL_W;
+    const scaleY = targetH / LOGICAL_H;
+    const s = Math.min(scaleX, scaleY);
+    const offX = (targetW - LOGICAL_W * s) * 0.5;
+    const offY = (targetH - LOGICAL_H * s) * 0.5;
+
+    ensureStaticCaches(targetW, targetH, s, offX, offY);
+
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const scaleX = canvas.width / LOGICAL_W;
-    const scaleY = canvas.height / LOGICAL_H;
-    const s = Math.min(scaleX, scaleY);
-    const offX = (canvas.width - LOGICAL_W * s) * 0.5;
-    const offY = (canvas.height - LOGICAL_H * s) * 0.5;
     ctx.setTransform(s, 0, 0, s, offX, offY);
 
     // Layer 1: 3/4 Seated Luo Tianyi body & head
     drawCharacter(CHAR_X, CHAR_Y, CHAR_W, CHAR_H, now, bodyShiftX, bounceY, bodyTilt);
 
-    // Layer 2: 3/4 Oblique clay desk mat, candy keyboard & pebble mouse
-    drawObliqueDeskAndPeripherals(renderMouseX, renderMouseY, state.mouseU, state.mouseV, now);
+    // Layer 2: 3/4 Oblique clay desk mat, candy keyboard & pebble mouse (cached static layers + dynamic mouse/pressed keys)
+    drawObliqueDeskAndPeripherals(renderMouseX, renderMouseY, state.mouseU, state.mouseV, now, hasPressedKey);
 
     // Layer 3: Original 3D clay short arms (far arm slightly smaller, near arm slightly larger)
     drawSpriteArmFromPose(armLSprite, sL.x, sL.y, poseL, ARM_SCALE_L, false);
@@ -1963,18 +2167,18 @@
     // Layer 3.5: Crisp white collar foreground overlap so arms emerge naturally from beneath the collar
     drawCollarOverlay(CHAR_X, CHAR_Y, CHAR_W, CHAR_H, now, bodyShiftX, bounceY, bodyTilt, pWeight);
 
-    // Layer 4: Mini Tianyi-blue laptop at front-left corner
-    drawMiniLaptopForeground(now);
+    // Layer 4: Cached chunky rounded 3D Tianyi-blue laptop with official emblem
+    drawMiniLaptopForeground();
 
     // Layer 5: Floating key bubbles & emotion particles
     drawParticlesAndKeyBubbles(now);
 
-    requestAnimationFrame(tick);
+    perfStats.framesRendered += 1;
+    perfStats.lastDrawMs = performance.now() - drawStartMs;
+    scheduleTick();
   }
 
   // Deterministic demo modes for screenshot verification
-  const params = new URLSearchParams(window.location.search);
-  const demo = params.get('demo');
   if (demo === 'typing') {
     triggerKey(0x41, true, false, false);
     triggerKey(0x4b, true, false, false);
@@ -2042,5 +2246,5 @@
     });
   }
 
-  requestAnimationFrame(tick);
+  scheduleTick();
 })();

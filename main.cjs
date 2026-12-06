@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Tray, ipcMain, screen, nativeImage } = require('electron')
+const { app, BrowserWindow, Menu, Tray, ipcMain, screen, nativeImage, powerMonitor } = require('electron')
 const crypto = require('node:crypto')
 const http = require('node:http')
 const fs = require('node:fs')
@@ -879,6 +879,14 @@ app.whenReady().then(() => {
         win.setIgnoreMouseEvents(true, { forward: true })
       }
       win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+      win.on('hide', () => forward(win, { type: 'visibility', visible: false }))
+      win.on('show', () => forward(win, { type: 'visibility', visible: true }))
+      powerMonitor.on('lock-screen', () => forward(win, { type: 'visibility', visible: false }))
+      powerMonitor.on('unlock-screen', () => {
+        if (windowRef && !windowRef.isDestroyed() && windowRef.isVisible()) {
+          forward(windowRef, { type: 'visibility', visible: true })
+        }
+      })
       win.loadURL(`http://127.0.0.1:${assetServer.address().port}/bao.html`)
       win.webContents.once('did-finish-load', () => {
         syncPrefsToRenderer(win)
