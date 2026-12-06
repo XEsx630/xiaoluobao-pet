@@ -66,11 +66,11 @@
 
   // Desk regions in (u, v) coordinates
   const DESK = {
-    matU0: -76,
-    matU1: 112,
-    matV0: -44,
-    matV1: 78,
-    matDepth: 8,
+    matU0: -88,
+    matU1: 114,
+    matV0: -42,
+    matV1: 82,
+    matDepth: 11,
     // Keyboard positioned slightly right in front of torso
     kbU0: -6,
     kbU1: 102,
@@ -78,23 +78,23 @@
     kbV1: 12,
     kbPadU: 3.5,
     kbPadV: 3.2,
-    // Mousepad sits to her right side (viewer's left of keyboard)
-    padU0: -52,
+    // Mouse area sits to her right side (viewer's left of keyboard) directly on cream mat
+    padU0: -54,
     padU1: -12,
     padV0: -28,
     padV1: 14,
-    // Mini Tianyi-blue laptop positioned directly in front of Luo Tianyi (ahead of mouse & keyboard)
-    lapU0: -32,
-    lapU1: 52,
-    lapV0: 26,
-    lapV1: 66,
+    // Chunky clay mini Tianyi-blue laptop positioned directly ahead of Luo Tianyi
+    lapU0: -48,
+    lapU1: 38,
+    lapV0: 20,
+    lapV1: 68,
   };
 
   // Full 65% Windows VK map matching KuroCat/src/keyboardLayout.ts (15U x 5 rows)
   const KEYS_65 = [
-    { id: 'esc', label: 'Esc', row: 0, uStart: 0, uWidth: 1, accent: 'cyan', vks: [0x1b, 0xc0] },
-    { id: '1', label: '1', row: 0, uStart: 1, uWidth: 1, vks: [0x31, 0x61, 0x70] },
-    { id: '2', label: '2', row: 0, uStart: 2, uWidth: 1, vks: [0x32, 0x62, 0x71] },
+    { id: 'esc', label: 'Esc', row: 0, uStart: 0, uWidth: 1, accent: 'gold', vks: [0x1b, 0xc0] },
+    { id: '1', label: '1', row: 0, uStart: 1, uWidth: 1, accent: 'gold', vks: [0x31, 0x61, 0x70] },
+    { id: '2', label: '2', row: 0, uStart: 2, uWidth: 1, accent: 'cyan', vks: [0x32, 0x62, 0x71] },
     { id: '3', label: '3', row: 0, uStart: 3, uWidth: 1, vks: [0x33, 0x63, 0x72] },
     { id: '4', label: '4', row: 0, uStart: 4, uWidth: 1, vks: [0x34, 0x64, 0x73] },
     { id: '5', label: '5', row: 0, uStart: 5, uWidth: 1, vks: [0x35, 0x65, 0x74] },
@@ -104,12 +104,12 @@
     { id: '9', label: '9', row: 0, uStart: 9, uWidth: 1, vks: [0x39, 0x69, 0x78] },
     { id: '0', label: '0', row: 0, uStart: 10, uWidth: 1, vks: [0x30, 0x60, 0x79] },
     { id: 'minus', label: '-', row: 0, uStart: 11, uWidth: 1, vks: [0xbd, 0x6d, 0x7a] },
-    { id: 'equal', label: '=', row: 0, uStart: 12, uWidth: 1, vks: [0xbb, 0x6b, 0x7b] },
-    { id: 'bs', label: '⌫', row: 0, uStart: 13, uWidth: 2, accent: 'mod', vks: [0x08, 0x2e] },
+    { id: 'equal', label: '=', row: 0, uStart: 12, uWidth: 1, accent: 'cyan', vks: [0xbb, 0x6b, 0x7b] },
+    { id: 'bs', label: '⌫', row: 0, uStart: 13, uWidth: 2, accent: 'cyan', vks: [0x08, 0x2e] },
 
-    { id: 'tab', label: 'Tab', row: 1, uStart: 0, uWidth: 1.5, accent: 'mod', vks: [0x09] },
+    { id: 'tab', label: 'Tab', row: 1, uStart: 0, uWidth: 1.5, accent: 'cyan', vks: [0x09] },
     { id: 'q', label: 'Q', row: 1, uStart: 1.5, uWidth: 1, vks: [0x51] },
-    { id: 'w', label: 'W', row: 1, uStart: 2.5, uWidth: 1, accent: 'cyan', vks: [0x57] },
+    { id: 'w', label: 'W', row: 1, uStart: 2.5, uWidth: 1, vks: [0x57] },
     { id: 'e', label: 'E', row: 1, uStart: 3.5, uWidth: 1, vks: [0x45] },
     { id: 'r', label: 'R', row: 1, uStart: 4.5, uWidth: 1, vks: [0x52] },
     { id: 't', label: 'T', row: 1, uStart: 5.5, uWidth: 1, vks: [0x54] },
@@ -119,13 +119,13 @@
     { id: 'o', label: 'O', row: 1, uStart: 9.5, uWidth: 1, vks: [0x4f] },
     { id: 'p', label: 'P', row: 1, uStart: 10.5, uWidth: 1, vks: [0x50] },
     { id: 'lb', label: '[', row: 1, uStart: 11.5, uWidth: 1, vks: [0xdb] },
-    { id: 'rb', label: ']', row: 1, uStart: 12.5, uWidth: 1, vks: [0xdd] },
-    { id: 'bslash', label: '\\', row: 1, uStart: 13.5, uWidth: 1.5, accent: 'mod', vks: [0xdc, 0x2d, 0x24] },
+    { id: 'rb', label: ']', row: 1, uStart: 12.5, uWidth: 1, accent: 'cyan', vks: [0xdd] },
+    { id: 'bslash', label: '\\', row: 1, uStart: 13.5, uWidth: 1.5, accent: 'cyan', vks: [0xdc, 0x2d, 0x24] },
 
-    { id: 'caps', label: 'Caps', row: 2, uStart: 0, uWidth: 1.75, accent: 'mod', vks: [0x14] },
-    { id: 'a', label: 'A', row: 2, uStart: 1.75, uWidth: 1, accent: 'cyan', vks: [0x41] },
-    { id: 's', label: 'S', row: 2, uStart: 2.75, uWidth: 1, accent: 'cyan', vks: [0x53] },
-    { id: 'd', label: 'D', row: 2, uStart: 3.75, uWidth: 1, accent: 'cyan', vks: [0x44] },
+    { id: 'caps', label: 'Caps', row: 2, uStart: 0, uWidth: 1.75, accent: 'cyan', vks: [0x14] },
+    { id: 'a', label: 'A', row: 2, uStart: 1.75, uWidth: 1, vks: [0x41] },
+    { id: 's', label: 'S', row: 2, uStart: 2.75, uWidth: 1, vks: [0x53] },
+    { id: 'd', label: 'D', row: 2, uStart: 3.75, uWidth: 1, vks: [0x44] },
     { id: 'f', label: 'F', row: 2, uStart: 4.75, uWidth: 1, vks: [0x46] },
     { id: 'g', label: 'G', row: 2, uStart: 5.75, uWidth: 1, vks: [0x47] },
     { id: 'h', label: 'H', row: 2, uStart: 6.75, uWidth: 1, vks: [0x48] },
@@ -136,7 +136,7 @@
     { id: 'quote', label: "'", row: 2, uStart: 11.75, uWidth: 1, vks: [0xde] },
     { id: 'enter', label: 'Enter', row: 2, uStart: 12.75, uWidth: 2.25, accent: 'cyan', vks: [0x0d, 0x10d] },
 
-    { id: 'lshift', label: '⇧', row: 3, uStart: 0, uWidth: 2.25, accent: 'mod', vks: [0xa0, 0x10] },
+    { id: 'lshift', label: '⇧', row: 3, uStart: 0, uWidth: 2.25, accent: 'gold', vks: [0xa0, 0x10] },
     { id: 'z', label: 'Z', row: 3, uStart: 2.25, uWidth: 1, vks: [0x5a] },
     { id: 'x', label: 'X', row: 3, uStart: 3.25, uWidth: 1, vks: [0x58] },
     { id: 'c', label: 'C', row: 3, uStart: 4.25, uWidth: 1, vks: [0x43] },
@@ -146,18 +146,18 @@
     { id: 'm', label: 'M', row: 3, uStart: 8.25, uWidth: 1, vks: [0x4d] },
     { id: 'comma', label: ',', row: 3, uStart: 9.25, uWidth: 1, vks: [0xbc] },
     { id: 'dot', label: '.', row: 3, uStart: 10.25, uWidth: 1, vks: [0xbe, 0x6e] },
-    { id: 'slash', label: '/', row: 3, uStart: 11.25, uWidth: 1, vks: [0xbf, 0x6f] },
-    { id: 'rshift', label: '⇧', row: 3, uStart: 12.25, uWidth: 2.75, accent: 'mod', vks: [0xa1] },
+    { id: 'slash', label: '/', row: 3, uStart: 11.25, uWidth: 1, accent: 'cyan', vks: [0xbf, 0x6f] },
+    { id: 'rshift', label: '⇧', row: 3, uStart: 12.25, uWidth: 2.75, accent: 'gold', vks: [0xa1] },
 
-    { id: 'lctrl', label: 'Ctrl', row: 4, uStart: 0, uWidth: 1.25, accent: 'mod', vks: [0xa2, 0x11] },
-    { id: 'lwin', label: 'Win', row: 4, uStart: 1.25, uWidth: 1.25, accent: 'mod', vks: [0x5b, 0x5c] },
-    { id: 'lalt', label: 'Alt', row: 4, uStart: 2.5, uWidth: 1.25, accent: 'mod', vks: [0xa4, 0x12] },
-    { id: 'space', label: '', row: 4, uStart: 3.75, uWidth: 6.25, accent: 'gold', vks: [0x20] },
-    { id: 'ralt', label: 'Alt', row: 4, uStart: 10, uWidth: 1, accent: 'mod', vks: [0xa5, 0xa3] },
-    { id: 'left', label: '←', row: 4, uStart: 11, uWidth: 1, accent: 'mod', vks: [0x25, 0x23] },
-    { id: 'down', label: '↓', row: 4, uStart: 12, uWidth: 1, accent: 'mod', vks: [0x28, 0x22] },
-    { id: 'up', label: '↑', row: 4, uStart: 13, uWidth: 1, accent: 'mod', vks: [0x26, 0x21] },
-    { id: 'right', label: '→', row: 4, uStart: 14, uWidth: 1, accent: 'mod', vks: [0x27] },
+    { id: 'lctrl', label: 'Ctrl', row: 4, uStart: 0, uWidth: 1.25, accent: 'gold', vks: [0xa2, 0x11] },
+    { id: 'lwin', label: 'Win', row: 4, uStart: 1.25, uWidth: 1.25, accent: 'cyan', vks: [0x5b, 0x5c] },
+    { id: 'lalt', label: 'Alt', row: 4, uStart: 2.5, uWidth: 1.25, accent: 'gold', vks: [0xa4, 0x12] },
+    { id: 'space', label: '', row: 4, uStart: 3.75, uWidth: 6.25, vks: [0x20] },
+    { id: 'ralt', label: 'Alt', row: 4, uStart: 10, uWidth: 1, accent: 'cyan', vks: [0xa5, 0xa3] },
+    { id: 'left', label: '←', row: 4, uStart: 11, uWidth: 1, accent: 'cyan', vks: [0x25, 0x23] },
+    { id: 'down', label: '↓', row: 4, uStart: 12, uWidth: 1, accent: 'cyan', vks: [0x28, 0x22] },
+    { id: 'up', label: '↑', row: 4, uStart: 13, uWidth: 1, accent: 'cyan', vks: [0x26, 0x21] },
+    { id: 'right', label: '→', row: 4, uStart: 14, uWidth: 1, accent: 'gold', vks: [0x27] },
   ];
 
   // Precompute 180-degree flipped keys on the 3/4 oblique (u, v) keyboard surface facing Luo Tianyi
@@ -300,9 +300,9 @@
   };
 
   // Comfortable relaxed rest poses over her right/left keyboard areas
-  const REST_PT_L = deskPt(12, -10, 7.5);
-  const REST_PT_R = deskPt(72, -14, 7.5);
-  const MOUSE_HOME_PT = deskPt(-32, -8, 6);
+  const REST_PT_L = deskPt(12, -10, 10.0);
+  const REST_PT_R = deskPt(72, -14, 10.0);
+  const MOUSE_HOME_PT = deskPt(-32, -8, 9.0);
 
   const state = {
     connected: false,
@@ -1074,6 +1074,32 @@
     }
   }
 
+  // Draw arbitrary rounded 4-vertex quadrilateral path for smooth 3D clay laptop panels
+  function roundQuadPath(pts, radius) {
+    const n = pts.length;
+    const corners = pts.map((p, i) => {
+      const prev = pts[(i - 1 + n) % n];
+      const next = pts[(i + 1) % n];
+      const dPrev = Math.hypot(prev.x - p.x, prev.y - p.y) || 1;
+      const dNext = Math.hypot(next.x - p.x, next.y - p.y) || 1;
+      const rPrev = Math.min(radius, dPrev * 0.35);
+      const rNext = Math.min(radius, dNext * 0.35);
+      return {
+        p,
+        inPt: { x: p.x + ((prev.x - p.x) / dPrev) * rPrev, y: p.y + ((prev.y - p.y) / dPrev) * rPrev },
+        outPt: { x: p.x + ((next.x - p.x) / dNext) * rNext, y: p.y + ((next.y - p.y) / dNext) * rNext },
+      };
+    });
+    ctx.beginPath();
+    ctx.moveTo(corners[0].outPt.x, corners[0].outPt.y);
+    for (let i = 1; i <= n; i++) {
+      const c = corners[i % n];
+      ctx.lineTo(c.inPt.x, c.inPt.y);
+      ctx.quadraticCurveTo(c.p.x, c.p.y, c.outPt.x, c.outPt.y);
+    }
+    ctx.closePath();
+  }
+
   // Draw rounded oblique quadrilateral in (u, v) plane
   function roundDeskQuadPath(u0, u1, v0, v1, z, ru, rv) {
     const p00 = deskPt(u0, v0, z);
@@ -1314,148 +1340,143 @@
   }
 
   function drawObliqueDeskAndPeripherals(mx, my, mouseU, mouseV, now) {
-    // 1. Oblique 3D clay desk mat with thick Tianyi-blue side wall & ivory top
+    // 1. Oblique 3D clay desk mat: chunky Tianyi-blue outer rim + matte cream inner surface
     ctx.save();
-    ctx.shadowColor = 'rgba(15, 34, 62, 0.34)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 7;
-    roundDeskQuadPath(DESK.matU0, DESK.matU1, DESK.matV0, DESK.matV1, -DESK.matDepth, 14, 14);
-    ctx.fillStyle = '#53aee3';
+    ctx.shadowColor = 'rgba(10, 24, 46, 0.40)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 6;
+    roundDeskQuadPath(DESK.matU0, DESK.matU1, DESK.matV0, DESK.matV1, -DESK.matDepth, 18, 18);
+    ctx.fillStyle = '#499ed6';
     ctx.fill();
     ctx.restore();
 
-    // Extrude layered rounded steps for super smooth 3D clay bevel rim
-    for (let z = -DESK.matDepth + 1; z <= -1; z += 1.5) {
-      roundDeskQuadPath(DESK.matU0, DESK.matU1, DESK.matV0, DESK.matV1, z, 14, 14);
-      ctx.fillStyle = z < -4 ? '#5bb4e8' : '#7acdf8';
+    for (let z = -DESK.matDepth + 1.2; z <= 0; z += 1.4) {
+      roundDeskQuadPath(DESK.matU0, DESK.matU1, DESK.matV0, DESK.matV1, z, 18, 18);
+      ctx.fillStyle = z < -5 ? '#4ca3db' : z < -1.5 ? '#5cb4eb' : '#76c9f7';
       ctx.fill();
     }
 
-    // Creamy ivory + soft ice-blue desk mat top
-    roundDeskQuadPath(DESK.matU0, DESK.matU1, DESK.matV0, DESK.matV1, 0, 14, 14);
-    const tlMat = deskPt(DESK.matU0, DESK.matV0, 0);
-    const brMat = deskPt(DESK.matU1, DESK.matV1, 0);
+    // Creamy matte inner pad inset 6.5 units inside the Tianyi-blue border
+    const inset = 6.5;
+    roundDeskQuadPath(DESK.matU0 + inset, DESK.matU1 - inset, DESK.matV0 + inset, DESK.matV1 - inset, 0.35, 13, 13);
+    const tlMat = deskPt(DESK.matU0 + inset, DESK.matV0 + inset, 0.35);
+    const brMat = deskPt(DESK.matU1 - inset, DESK.matV1 - inset, 0.35);
     const matGrad = ctx.createLinearGradient(tlMat.x, tlMat.y, brMat.x, brMat.y);
-    matGrad.addColorStop(0, '#fcf8ee');
-    matGrad.addColorStop(0.55, '#fbf9f2');
-    matGrad.addColorStop(1, '#eaf5fc');
+    matGrad.addColorStop(0, '#f7f3e8');
+    matGrad.addColorStop(0.55, '#f2eee2');
+    matGrad.addColorStop(1, '#e9e4d7');
     ctx.fillStyle = matGrad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.lineWidth = 1.0;
     ctx.stroke();
 
-    // Soft ambient screen glow cast onto desk surface from the mini laptop!
+    // Subtle soft ambient screen glow ahead of the mini laptop
     const hasActiveAI = agentController.bubbles.size > 0;
-    const glowPulse = state.privacy ? 0.10 : hasActiveAI ? 0.24 + 0.06 * Math.sin(now * 0.004) : 0.18;
-    const glowCenter = deskPt(10, 20, 0.5);
-    const scrGlow = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 4, glowCenter.x, glowCenter.y, 76);
+    const glowPulse = state.privacy ? 0.06 : hasActiveAI ? 0.11 + 0.03 * Math.sin(now * 0.004) : 0.08;
+    const glowCenter = deskPt(-5, 16, 0.5);
+    const scrGlow = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 4, glowCenter.x, glowCenter.y, 58);
     scrGlow.addColorStop(0, `rgba(102, 204, 255, ${glowPulse.toFixed(3)})`);
     scrGlow.addColorStop(1, 'rgba(102, 204, 255, 0)');
     ctx.fillStyle = scrGlow;
     ctx.beginPath();
-    ctx.arc(glowCenter.x, glowCenter.y, 76, 0, Math.PI * 2);
+    ctx.arc(glowCenter.x, glowCenter.y, 58, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Oblique 3D candy keyboard shell
-    roundDeskQuadPath(DESK.kbU0 - 1.5, DESK.kbU1 + 1.5, DESK.kbV0 - 1.5, DESK.kbV1 + 1.5, 0, 6, 6);
-    ctx.fillStyle = 'rgba(25, 50, 82, 0.14)';
+    // 2. Chunky matte cream 3D candy 65% keyboard shell
+    roundDeskQuadPath(DESK.kbU0 - 2.0, DESK.kbU1 + 2.0, DESK.kbV0 - 1.5, DESK.kbV1 + 2.2, 0.35, 7.5, 7.5);
+    ctx.fillStyle = 'rgba(20, 36, 58, 0.22)';
     ctx.fill();
 
-    for (let z = 0; z <= 4.5; z += 1.5) {
-      roundDeskQuadPath(DESK.kbU0, DESK.kbU1, DESK.kbV0, DESK.kbV1, z, 6, 6);
-      ctx.fillStyle = z < 3 ? '#b5cadb' : '#dfebf5';
+    for (let z = 0.4; z <= 6.2; z += 1.45) {
+      roundDeskQuadPath(DESK.kbU0, DESK.kbU1, DESK.kbV0, DESK.kbV1, z, 7, 7);
+      ctx.fillStyle = z < 3.4 ? '#cbc4b5' : '#e2dcd0';
       ctx.fill();
     }
-    roundDeskQuadPath(DESK.kbU0, DESK.kbU1, DESK.kbV0, DESK.kbV1, 5, 6, 6);
-    ctx.fillStyle = '#eff6fc';
+    roundDeskQuadPath(DESK.kbU0, DESK.kbU1, DESK.kbV0, DESK.kbV1, 6.8, 7, 7);
+    ctx.fillStyle = '#f7f4ec';
     ctx.fill();
-    ctx.strokeStyle = '#c5dced';
+    ctx.strokeStyle = '#d7d0c2';
     ctx.lineWidth = 0.9;
     ctx.stroke();
 
-    // 3. 3D extruded candy keycaps sorted back-to-front along (u + v) so overlapping depth is always correct
+    // 3. Chunky 3D extruded candy keycaps sorted back-to-front along (u + v)
     const sortedKeys = keysWithGeom.slice().sort((a, b) => (a.cv - b.cv) || (a.cu - b.cu));
     for (const k of sortedKeys) {
       const ks = keyStates.get(k.id);
       const press = ks ? ks.press : 0;
-      const zBot = 4.6;
-      const zTop = Math.max(5.3, 7.8 - press * 2.0);
+      const zBot = 6.2;
+      const zTop = Math.max(7.2, 10.6 - press * 2.4);
 
       let topCol = '#ffffff';
-      let leftCol = '#b5cad9';
-      let frontCol = '#9cb6ca';
-      let strokeCol = 'rgba(205,224,238,0.85)';
+      let leftCol = '#dce3ec';
+      let frontCol = '#bcc8d6';
+      let strokeCol = 'rgba(225, 232, 240, 0.85)';
       if (k.accent === 'cyan') {
-        topCol = '#7cd6ff';
-        leftCol = '#45a6da';
-        frontCol = '#318fc4';
-        strokeCol = 'rgba(255,255,255,0.65)';
+        topCol = '#75cfff';
+        leftCol = '#4aa0d6';
+        frontCol = '#3888bd';
+        strokeCol = 'rgba(255, 255, 255, 0.55)';
       } else if (k.accent === 'gold') {
-        topCol = '#ffea80';
-        leftCol = '#dfba2f';
-        frontCol = '#c7a220';
-        strokeCol = 'rgba(255,255,255,0.65)';
+        topCol = '#ffe25e';
+        leftCol = '#dfb728';
+        frontCol = '#c79d16';
+        strokeCol = 'rgba(255, 255, 255, 0.55)';
       } else if (k.accent === 'mod') {
-        topCol = '#e6f1fa';
-        leftCol = '#a7c2d6';
-        frontCol = '#8faec4';
+        topCol = '#eef2f7';
+        leftCol = '#c3cdd9';
+        frontCol = '#a7b4c4';
       }
       if (press > 0.14) {
         topCol = '#38bdf8';
         leftCol = '#0284c7';
         frontCol = '#0369a1';
-        strokeCol = 'rgba(255,255,255,0.85)';
+        strokeCol = 'rgba(255, 255, 255, 0.85)';
       }
 
       drawPrism3D(k.u0, k.u0 + k.uw, k.v0, k.v0 + k.vh, zBot, zTop, topCol, leftCol, frontCol, strokeCol);
     }
 
-    // 4. Recessed oblique mouse pad area
-    roundDeskQuadPath(DESK.padU0, DESK.padU1, DESK.padV0, DESK.padV1, 0.4, 8, 8);
-    ctx.fillStyle = 'rgba(220, 240, 252, 0.55)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(130, 206, 245, 0.72)';
-    ctx.lineWidth = 1.0;
-    ctx.stroke();
-
-    // 5. Chubby 3D pebble wireless mouse aligned to oblique desk angle (rotated ~180 deg facing Luo Tianyi)
+    // 4. Chubby 3D pebble wireless mouse resting directly on the cream desk mat
     const mouseAngle = Math.atan2(AXIS_V.y, AXIS_V.x) - Math.PI * 0.5;
-    const mw = 21;
-    const mh = 29;
-    // Soft shadow beneath mouse
+    const mw = 27;
+    const mh = 35;
     ctx.save();
-    ctx.translate(mx + 1, my + 2.5);
+    ctx.translate(mx + 1.5, my + 3.2);
     ctx.rotate(mouseAngle);
-    ctx.fillStyle = 'rgba(25, 60, 100, 0.22)';
+    ctx.fillStyle = 'rgba(20, 38, 64, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(0, 0, mw * 0.58, mh * 0.52, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, mw * 0.56, mh * 0.52, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Mouse lower sky-blue base + chubby ivory top shell
     ctx.save();
     ctx.translate(mx, my);
     ctx.rotate(mouseAngle);
-    ctx.fillStyle = '#73c6f2';
+
+    // Thick visible Tianyi-blue egg lower shell
+    const baseGrad = ctx.createLinearGradient(-mw * 0.5, 0, mw * 0.5, mh * 0.4);
+    baseGrad.addColorStop(0, '#75cbf9');
+    baseGrad.addColorStop(1, '#56afe7');
+    ctx.fillStyle = baseGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 2.2, mw * 0.52, mh * 0.50, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 3.0, mw * 0.52, mh * 0.49, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const mGrad = ctx.createRadialGradient(-3, -4, 2, 0, 0, mh * 0.65);
+    // Tall plump matte cream upper dome
+    const mGrad = ctx.createRadialGradient(-3.5, -5, 2, 0, -1, mh * 0.65);
     mGrad.addColorStop(0, '#ffffff');
-    mGrad.addColorStop(0.75, '#f6f5ee');
-    mGrad.addColorStop(1, '#dce6ef');
+    mGrad.addColorStop(0.7, '#f7f4eb');
+    mGrad.addColorStop(1, '#d8e1ea');
     ctx.fillStyle = mGrad;
     ctx.beginPath();
-    ctx.ellipse(0, -1, mw * 0.50, mh * 0.48, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Click highlights on her left/right mouse buttons (lower half in rotated mouse coords)
     if (state.mouseLeft) {
       ctx.save();
       ctx.beginPath();
-      ctx.ellipse(0, -1, mw * 0.50, mh * 0.48, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
       ctx.clip();
       ctx.fillStyle = 'rgba(102, 204, 255, 0.45)';
       ctx.fillRect(0, 1, mw * 0.55, mh * 0.55);
@@ -1464,102 +1485,122 @@
     if (state.mouseRight) {
       ctx.save();
       ctx.beginPath();
-      ctx.ellipse(0, -1, mw * 0.50, mh * 0.48, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, -1.8, mw * 0.50, mh * 0.47, 0, 0, Math.PI * 2);
       ctx.clip();
       ctx.fillStyle = 'rgba(102, 204, 255, 0.45)';
       ctx.fillRect(-mw * 0.55, 1, mw * 0.55, mh * 0.55);
       ctx.restore();
     }
 
-    ctx.strokeStyle = 'rgba(130, 175, 205, 0.55)';
-    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = 'rgba(145, 175, 200, 0.55)';
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.moveTo(-mw * 0.44, 1);
-    ctx.lineTo(mw * 0.44, 1);
+    ctx.moveTo(-mw * 0.44, 0.8);
+    ctx.lineTo(mw * 0.44, 0.8);
     ctx.stroke();
 
     const wheelActive = performance.now() - state.mouseWheelAt < 220;
-    ctx.fillStyle = wheelActive ? '#38bdf8' : '#73c6f2';
+    ctx.fillStyle = wheelActive ? '#38bdf8' : '#65c2f6';
     ctx.beginPath();
-    ctx.roundRect(-1.8, 3.2, 3.6, 6.2, 1.8);
+    ctx.roundRect(-2.1, 3.0, 4.2, 7.2, 2.1);
     ctx.fill();
     ctx.restore();
   }
 
-  // Layer 5 foreground prop: cute 3D clay mini Tianyi-blue laptop directly in front of Luo Tianyi (-v)
+  // Layer 5 foreground prop: tall chunky rounded 3D clay mini Tianyi-blue laptop with official emblem
   function drawMiniLaptopForeground(now) {
     const u0 = DESK.lapU0;
     const u1 = DESK.lapU1;
     const v0 = DESK.lapV0;
     const v1 = DESK.lapV1;
 
-    // 1. Drop shadow under silver laptop deck
-    roundDeskQuadPath(u0 - 2, u1 + 2, v0 - 1, v1 + 2, 0.2, 5, 5);
-    ctx.fillStyle = 'rgba(20, 42, 74, 0.18)';
+    // 1. Contact shadow beneath rounded silver deck
+    roundDeskQuadPath(u0 - 2.2, u1 + 2.2, v0 - 1.5, v1 + 2.4, 0.35, 7, 7);
+    ctx.fillStyle = 'rgba(20, 36, 58, 0.24)';
     ctx.fill();
 
-    // 2. Silver-white aluminum base deck (u0..u1, v0..v1, z=0.5..5.2)
-    drawPrism3D(u0, u1, v0, v1, 0.5, 5.2, '#f0f3f7', '#b9c4cf', '#cfd8e2', 'rgba(255,255,255,0.85)');
+    // 2. Smooth rounded silver-white base deck extruded vertically (z=0.5..6.2)
+    for (let z = 0.5; z <= 5.4; z += 1.2) {
+      roundDeskQuadPath(u0, u1, v0, v1, z, 6.5, 6.5);
+      ctx.fillStyle = z < 3.0 ? '#b3bec9' : '#cfd8e2';
+      ctx.fill();
+    }
+    roundDeskQuadPath(u0, u1, v0, v1, 6.2, 6.5, 6.5);
+    const tlDeck = deskPt(u0, v0, 6.2);
+    const brDeck = deskPt(u1, v1, 6.2);
+    const deckGrad = ctx.createLinearGradient(tlDeck.x, tlDeck.y, brDeck.x, brDeck.y);
+    deckGrad.addColorStop(0, '#eff2f6');
+    deckGrad.addColorStop(1, '#dce3ec');
+    ctx.fillStyle = deckGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
 
-    // Trackpad (-v side facing Luo Tianyi) & 3x6 mini sky-blue chicklet keys (+v hinge side)
-    drawPoly(
-      [
-        deskPt(u0 + 26, v0 + 3, 5.4),
-        deskPt(u1 - 26, v0 + 3, 5.4),
-        deskPt(u1 - 26, v0 + 13, 5.4),
-        deskPt(u0 + 26, v0 + 13, 5.4),
-      ],
-      '#dde5ee'
-    );
+    // Recessed rounded trackpad (-v side facing Luo Tianyi) & 3x6 sky-blue chicklet keys (+v hinge side)
+    roundDeskQuadPath(u0 + 26, u1 - 26, v0 + 4, v0 + 15, 6.4, 2.5, 2.5);
+    ctx.fillStyle = '#cdd6e1';
+    ctx.fill();
+
     const keyRows = 3;
     const keyCols = 6;
     for (let r = 0; r < keyRows; r++) {
-      const kv0 = v0 + 16 + r * 7.5;
+      const kv0 = v0 + 19 + r * 8.5;
       for (let c = 0; c < keyCols; c++) {
-        const ku0 = u0 + 7 + c * 11.8;
-        drawPoly(
-          [
-            deskPt(ku0, kv0, 5.6),
-            deskPt(ku0 + 9.4, kv0, 5.6),
-            deskPt(ku0 + 9.4, kv0 + 5.6, 5.6),
-            deskPt(ku0, kv0 + 5.6, 5.6),
-          ],
-          '#82d2fa'
-        );
+        const ku0 = u0 + 8 + c * 12.0;
+        drawPrism3D(ku0, ku0 + 9.4, kv0, kv0 + 6.4, 6.2, 7.6, '#7fd1fb', '#56b2e5', '#429fd4', 'rgba(255,255,255,0.45)');
       }
     }
 
-    // Hinge bar along v = v1
-    drawPrism3D(u0 + 10, u1 - 10, v1 - 1.5, v1 + 0.5, 5.2, 6.2, '#9eb4c7', '#89a1b6', '#7b93a8');
+    // 3. Tall chunky rounded Tianyi-blue laptop lid hinged smoothly at v = v1
+    const lidTopV = v1 + 10;
+    const lidZTop = 62;
+    const lidThickV = 5.5;
 
-    // 3. Cute chunky Tianyi-blue laptop lid hinged at v = v1, screen facing -v (Luo Tianyi) & lid back facing viewer
-    const lidTopV = v1 + 11;
-    const lidZTop = 48;
-    const lidThickV = 3.8;
+    const innerQuad = [
+      deskPt(u0, lidTopV, lidZTop),
+      deskPt(u1, lidTopV, lidZTop),
+      deskPt(u1, v1, 4.4),
+      deskPt(u0, v1, 4.4),
+    ];
+    const outerQuad = [
+      deskPt(u0, lidTopV + lidThickV, lidZTop),
+      deskPt(u1, lidTopV + lidThickV, lidZTop),
+      deskPt(u1, v1 + lidThickV, 4.4),
+      deskPt(u0, v1 + lidThickV, 4.4),
+    ];
 
-    const h0 = deskPt(u0, v1, 4.8);
-    const h1 = deskPt(u1, v1, 4.8);
-    const t0 = deskPt(u0, lidTopV, lidZTop);
-    const t1 = deskPt(u1, lidTopV, lidZTop);
+    const lidEdgeGrad = ctx.createLinearGradient(innerQuad[0].x, innerQuad[0].y, outerQuad[2].x, outerQuad[2].y);
+    lidEdgeGrad.addColorStop(0, '#9be0ff');
+    lidEdgeGrad.addColorStop(0.5, '#59b5ea');
+    lidEdgeGrad.addColorStop(1, '#3e97cc');
 
-    const h0Out = deskPt(u0, v1 + lidThickV, 4.8);
-    const h1Out = deskPt(u1, v1 + lidThickV, 4.8);
-    const t0Out = deskPt(u0, lidTopV + lidThickV, lidZTop);
-    const t1Out = deskPt(u1, lidTopV + lidThickV, lidZTop);
+    const steps = 10;
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const q = innerQuad.map((p, idx) => ({
+        x: p.x + (outerQuad[idx].x - p.x) * t,
+        y: p.y + (outerQuad[idx].y - p.y) * t,
+      }));
+      roundQuadPath(q, 6.5);
+      ctx.fillStyle = lidEdgeGrad;
+      ctx.fill();
+    }
 
-    // Painter's order: bottom rim, right thickness rim, top thickness rim
-    drawPoly([h0, h1, h1Out, h0Out], '#3c94c9');
-    drawPoly([h1, t1, t1Out, h1Out], '#4ea8dc');
-    drawPoly([t0, t1, t1Out, t0Out], '#9ce0ff');
-
-    // Main outer sky-blue clay lid back (A-side facing viewer)
+    // Smooth matte Tianyi-blue clay A-side facing viewer
+    const [t0Out, t1Out, h1Out, h0Out] = outerQuad;
+    roundQuadPath(outerQuad, 6.5);
     const lidGrad = ctx.createLinearGradient(t0Out.x, t0Out.y, h1Out.x, h1Out.y);
-    lidGrad.addColorStop(0, '#88daff');
-    lidGrad.addColorStop(0.55, '#66ccff');
-    lidGrad.addColorStop(1, '#4ba8dd');
-    drawPoly([t0Out, t1Out, h1Out, h0Out], lidGrad, '#a8e5ff', 0.9, 'bevel');
+    lidGrad.addColorStop(0, '#8cdbff');
+    lidGrad.addColorStop(0.55, '#64c3f9');
+    lidGrad.addColorStop(1, '#4daae3');
+    ctx.fillStyle = lidGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(182, 234, 255, 0.85)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
 
-    // Fit official Luo Tianyi signature emblem (concentric rings + Devanagari Pa / 羽) onto A-side
+    // Official Luo Tianyi signature emblem (concentric rings + Devanagari Pa / 羽) onto A-side
     const lidCx = (t0Out.x + t1Out.x + h0Out.x + h1Out.x) * 0.25;
     const lidCy = (t0Out.y + t1Out.y + h0Out.y + h1Out.y) * 0.25;
     const ux = t1Out.x - t0Out.x;
@@ -1575,7 +1616,7 @@
       ctx.save();
       ctx.transform(ex.x, ex.y, ey.x, ey.y, lidCx, lidCy);
       ctx.globalAlpha = state.privacy ? 0.35 : 0.94;
-      ctx.drawImage(ltyLogoSprite, -13.5, -13.5, 27, 27);
+      ctx.drawImage(ltyLogoSprite, -17, -17, 34, 34);
       ctx.restore();
     }
   }
