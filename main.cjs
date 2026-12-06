@@ -5,8 +5,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { spawn, execFileSync } = require('node:child_process')
 
-const BASE_W = 380
-const BASE_H = 440
+const BASE_W = 440
+const BASE_H = 400
 const SCALES = [0.6, 0.8, 1.0, 1.25, 1.5]
 const DEFAULT_PREFS = {
   x: null,

@@ -2,55 +2,96 @@
 (() => {
   'use strict';
 
-  const LOGICAL_W = 380;
-  const LOGICAL_H = 440;
+  const LOGICAL_W = 440;
+  const LOGICAL_H = 400;
 
-  // Character placement inside 380x440 logical stage (original sprite 1122x1402)
-  const CHAR_W = 296;
-  const CHAR_H = Math.round(CHAR_W * (1402 / 1122)); // 370
-  const CHAR_X = (LOGICAL_W - CHAR_W) * 0.5; // 42
-  const CHAR_Y = 38;
-  const SPRITE_SCALE = CHAR_W / 1122; // ~0.2638
+  // 3/4 oblique seated character placement inside 440x400 logical stage (1024x1024 rig sprite)
+  const CHAR_W = 304;
+  const CHAR_H = 304;
+  const CHAR_X = 114;
+  const CHAR_Y = 32;
+  const ARM_SCALE_L = 0.252; // slightly smaller far-side arm for 3/4 depth
+  const ARM_SCALE_R = 0.278; // slightly larger near-side arm for 3/4 depth
 
-  // Normalized feature anchors on xiaoluobao-rig.png (1122x1402)
-  // Arm sprites arm-l.png / arm-r.png (160x300) share exact shoulder pivot (80, 46) and hand center (80, 254)
+  // Normalized feature anchors measured on xiaoluobao-3q-rig.png (1024x1024)
   const SPRITE_META = {
-    eyeL: { cx: 0.3952, cy: 0.4258, rx: 0.027, ry: 0.031, bgLeft: '#f3d6d0', bgRight: '#f5dad4', bgTop: '#f5d9d3', bgBot: '#f3d7d1' },
-    eyeR: { cx: 0.6356, cy: 0.4273, rx: 0.025, ry: 0.0305, bgLeft: '#efd1ca', bgRight: '#e6c3bb', bgTop: '#ebc9c1', bgBot: '#e9cac3' },
-    mouth: { cx: 0.5161, cy: 0.5021, rx: 0.056, ry: 0.015, bgTop: '#eed2cc', bgBot: '#e5c4bd' },
-    blushL: { cx: 0.336, cy: 0.484, rx: 0.044, ry: 0.018 },
-    blushR: { cx: 0.682, cy: 0.484, rx: 0.044, ry: 0.018 },
-    shoulderL: { x: 446.5 / 1122, y: 848.5 / 1402 },
-    shoulderR: { x: 674.5 / 1122, y: 848.5 / 1402 },
+    eyeL: {
+      cx: 0.3314,
+      cy: 0.4362,
+      rx: 0.0145,
+      ry: 0.0298,
+      bgLeft: '#eecfc8',
+      bgRight: '#f4d8d3',
+      gazeScaleX: 0.72,
+    },
+    eyeR: {
+      cx: 0.5074,
+      cy: 0.4384,
+      rx: 0.0225,
+      ry: 0.0308,
+      bgLeft: '#efd1cd',
+      bgRight: '#eac8c2',
+      gazeScaleX: 1.0,
+    },
+    mouth: {
+      cx: 0.4157,
+      cy: 0.5141,
+      rx: 0.0366,
+      ry: 0.013,
+      bgTop: '#ebcec8',
+      bgBot: '#e2c2bc',
+    },
+    blushL: { cx: 0.3172, cy: 0.494, rx: 0.021, ry: 0.018 },
+    blushR: { cx: 0.5608, cy: 0.4967, rx: 0.044, ry: 0.022 },
+    shoulderL: { x: 402.0 / 1024, y: 622.0 / 1024 }, // far shoulder (viewer's left / her right hand + mouse)
+    shoulderR: { x: 558.0 / 1024, y: 627.0 / 1024 }, // near shoulder (viewer's right / her left hand)
     armPivotX: 80,
     armPivotY: 46,
     armSpriteW: 160,
     armSpriteH: 300,
-    armNativeReachPx: 208, // px from pivot (80, 46) to palm center (80, 254)
+    armNativeReachPx: 208,
   };
 
-  // Compact 3D clay desk facing Luo Tianyi (from viewer's perspective: mousepad on left = her right hand, keyboard on right)
+  // Unified 3/4 oblique desk projection matching the figurine's ~28 deg front-left seating angle
+  const DESK_ORIGIN = { x: 206, y: 274 };
+  const AXIS_U = { x: 0.92, y: 0.28 }; // along keyboard width (back-left -> front-right)
+  const AXIS_V = { x: -0.80, y: 0.46 }; // toward mini laptop & viewer front-left
+
+  function deskPt(u, v, z = 0) {
+    return {
+      x: DESK_ORIGIN.x + u * AXIS_U.x + v * AXIS_V.x,
+      y: DESK_ORIGIN.y + u * AXIS_U.y + v * AXIS_V.y - z,
+    };
+  }
+
+  // Desk regions in (u, v) coordinates
   const DESK = {
-    x: 68,
-    y: 289,
-    w: 244,
-    h: 82,
-    depth: 7,
-    padX: 79,
-    padY: 296,
-    padW: 53,
-    padH: 58,
-    kbX: 136,
-    kbY: 296,
-    kbW: 166,
-    kbH: 64,
-    kbPadX: 5,
-    kbPadY: 5,
+    matU0: -120,
+    matU1: 112,
+    matV0: -44,
+    matV1: 66,
+    matDepth: 8,
+    // Keyboard positioned slightly right in front of torso
+    kbU0: -6,
+    kbU1: 102,
+    kbV0: -32,
+    kbV1: 12,
+    kbPadU: 3.5,
+    kbPadV: 3.2,
+    // Mousepad sits to her right side (viewer's left of keyboard)
+    padU0: -52,
+    padU1: -12,
+    padV0: -28,
+    padV1: 14,
+    // Mini Tianyi-blue laptop sits cleanly at front-left corner
+    lapU0: -110,
+    lapU1: -58,
+    lapV0: -4,
+    lapV1: 46,
   };
 
   // Full 65% Windows VK map matching KuroCat/src/keyboardLayout.ts (15U x 5 rows)
   const KEYS_65 = [
-    // Row 0
     { id: 'esc', label: 'Esc', row: 0, uStart: 0, uWidth: 1, accent: 'cyan', vks: [0x1b, 0xc0] },
     { id: '1', label: '1', row: 0, uStart: 1, uWidth: 1, vks: [0x31, 0x61, 0x70] },
     { id: '2', label: '2', row: 0, uStart: 2, uWidth: 1, vks: [0x32, 0x62, 0x71] },
@@ -65,7 +106,7 @@
     { id: 'minus', label: '-', row: 0, uStart: 11, uWidth: 1, vks: [0xbd, 0x6d, 0x7a] },
     { id: 'equal', label: '=', row: 0, uStart: 12, uWidth: 1, vks: [0xbb, 0x6b, 0x7b] },
     { id: 'bs', label: '⌫', row: 0, uStart: 13, uWidth: 2, accent: 'mod', vks: [0x08, 0x2e] },
-    // Row 1
+
     { id: 'tab', label: 'Tab', row: 1, uStart: 0, uWidth: 1.5, accent: 'mod', vks: [0x09] },
     { id: 'q', label: 'Q', row: 1, uStart: 1.5, uWidth: 1, vks: [0x51] },
     { id: 'w', label: 'W', row: 1, uStart: 2.5, uWidth: 1, accent: 'cyan', vks: [0x57] },
@@ -80,7 +121,7 @@
     { id: 'lb', label: '[', row: 1, uStart: 11.5, uWidth: 1, vks: [0xdb] },
     { id: 'rb', label: ']', row: 1, uStart: 12.5, uWidth: 1, vks: [0xdd] },
     { id: 'bslash', label: '\\', row: 1, uStart: 13.5, uWidth: 1.5, accent: 'mod', vks: [0xdc, 0x2d, 0x24] },
-    // Row 2
+
     { id: 'caps', label: 'Caps', row: 2, uStart: 0, uWidth: 1.75, accent: 'mod', vks: [0x14] },
     { id: 'a', label: 'A', row: 2, uStart: 1.75, uWidth: 1, accent: 'cyan', vks: [0x41] },
     { id: 's', label: 'S', row: 2, uStart: 2.75, uWidth: 1, accent: 'cyan', vks: [0x53] },
@@ -94,7 +135,7 @@
     { id: 'semi', label: ';', row: 2, uStart: 10.75, uWidth: 1, vks: [0xba] },
     { id: 'quote', label: "'", row: 2, uStart: 11.75, uWidth: 1, vks: [0xde] },
     { id: 'enter', label: 'Enter', row: 2, uStart: 12.75, uWidth: 2.25, accent: 'cyan', vks: [0x0d, 0x10d] },
-    // Row 3
+
     { id: 'lshift', label: '⇧', row: 3, uStart: 0, uWidth: 2.25, accent: 'mod', vks: [0xa0, 0x10] },
     { id: 'z', label: 'Z', row: 3, uStart: 2.25, uWidth: 1, vks: [0x5a] },
     { id: 'x', label: 'X', row: 3, uStart: 3.25, uWidth: 1, vks: [0x58] },
@@ -107,7 +148,7 @@
     { id: 'dot', label: '.', row: 3, uStart: 10.25, uWidth: 1, vks: [0xbe, 0x6e] },
     { id: 'slash', label: '/', row: 3, uStart: 11.25, uWidth: 1, vks: [0xbf, 0x6f] },
     { id: 'rshift', label: '⇧', row: 3, uStart: 12.25, uWidth: 2.75, accent: 'mod', vks: [0xa1] },
-    // Row 4
+
     { id: 'lctrl', label: 'Ctrl', row: 4, uStart: 0, uWidth: 1.25, accent: 'mod', vks: [0xa2, 0x11] },
     { id: 'lwin', label: 'Win', row: 4, uStart: 1.25, uWidth: 1.25, accent: 'mod', vks: [0x5b, 0x5c] },
     { id: 'lalt', label: 'Alt', row: 4, uStart: 2.5, uWidth: 1.25, accent: 'mod', vks: [0xa4, 0x12] },
@@ -119,26 +160,29 @@
     { id: 'right', label: '→', row: 4, uStart: 14, uWidth: 1, accent: 'mod', vks: [0x27] },
   ];
 
-  // Precompute 180-degree rotated key rectangles facing Luo Tianyi + viewer-side hand assignment
+  // Precompute 180-degree flipped keys on the 3/4 oblique (u, v) keyboard surface facing Luo Tianyi
   const keyMapByVk = new Map();
   const keyStates = new Map();
   const keysWithGeom = KEYS_65.map((k) => {
-    const innerW = DESK.kbW - DESK.kbPadX * 2;
-    const innerH = DESK.kbH - DESK.kbPadY * 2;
-    const unitW = innerW / 15;
-    const rowH = innerH / 5;
-    const gap = 1.4;
+    const innerW = DESK.kbU1 - DESK.kbU0 - DESK.kbPadU * 2;
+    const innerH = DESK.kbV1 - DESK.kbV0 - DESK.kbPadV * 2;
+    const unitU = innerW / 15;
+    const rowV = innerH / 5;
+    const gapU = 0.85;
+    const gapV = 0.75;
+
     const dispRow = 4 - k.row;
     const dispUStart = 15 - (k.uStart + k.uWidth);
-    const x = DESK.kbX + DESK.kbPadX + dispUStart * unitW + gap * 0.5;
-    const y = DESK.kbY + DESK.kbPadY + dispRow * rowH + gap * 0.5;
-    const w = k.uWidth * unitW - gap;
-    const h = rowH - gap;
-    const cx = x + w * 0.5;
-    const cy = y + h * 0.5;
-    // Viewer's right hand (handR = her left hand) covers WASD/left keys; viewer's left hand (handL = her right hand) covers Enter/space/right keys
+    const u0 = DESK.kbU0 + DESK.kbPadU + dispUStart * unitU + gapU * 0.5;
+    const v0 = DESK.kbV0 + DESK.kbPadV + dispRow * rowV + gapV * 0.5;
+    const uw = k.uWidth * unitU - gapU;
+    const vh = rowV - gapV;
+    const cu = u0 + uw * 0.5;
+    const cv = v0 + vh * 0.5;
+    const pt = deskPt(cu, cv, 6.2);
+    // Viewer's right hand (handR = her left) hits WASD/left keys; viewer's left hand (handL = her right) hits Enter/space/right keys
     const side = k.id === 'space' ? 'left' : k.uStart + k.uWidth * 0.5 < 6.4 ? 'right' : 'left';
-    const spec = { ...k, x, y, w, h, cx, cy, side };
+    const spec = { ...k, u0, v0, uw, vh, cu, cv, cx: pt.x, cy: pt.y, side };
     for (const vk of k.vks) {
       if (!keyMapByVk.has(vk)) keyMapByVk.set(vk, spec);
     }
@@ -146,11 +190,9 @@
     return spec;
   });
 
-  // Auto-typing key pools when AI is working
   const LEFT_CODING_VKS = [0x41, 0x53, 0x44, 0x46, 0x45, 0x52, 0x54, 0x57, 0x43, 0x56, 0x5a, 0x58];
   const RIGHT_CODING_VKS = [0x4a, 0x4b, 0x4c, 0x49, 0x4f, 0x55, 0x4e, 0x4d, 0xbc, 0xbe, 0x20, 0x0d];
 
-  // Under-damped spring physics
   class Spring {
     constructor(initial = 0, hz = 6.5, damping = 0.65) {
       this.x = initial;
@@ -173,7 +215,6 @@
     }
   }
 
-  // Soft Web Audio API chime synthesizer (zero external audio files)
   class ChimeAudio {
     constructor() {
       this.ctx = null;
@@ -248,7 +289,7 @@
     return img;
   }
 
-  const sprite = loadImage('./xiaoluobao-rig.png');
+  const sprite = loadImage('./xiaoluobao-3q-rig.png');
   const armLSprite = loadImage('./arm-l.png');
   const armRSprite = loadImage('./arm-r.png');
 
@@ -257,11 +298,11 @@
     soundEnabled: true,
   };
 
-  // Rest poses sitting along the wrist edge of the flipped mini keyboard
-  const REST_HAND_L = { x: 174, y: 310 };
-  const REST_HAND_R = { x: 236, y: 310 };
+  // Comfortable relaxed rest poses over her right/left keyboard areas
+  const REST_PT_L = deskPt(12, -10, 7.5);
+  const REST_PT_R = deskPt(72, -14, 7.5);
+  const MOUSE_HOME_PT = deskPt(-32, -8, 6);
 
-  // Runtime animation & interaction state
   const state = {
     connected: false,
     privacy: false,
@@ -280,7 +321,6 @@
     typingHeat: 0,
     keyStrikeTimes: [],
 
-    // Expression override ('none' | 'happy' | 'thinking' | 'waiting' | 'error' | 'sleep')
     exprKind: 'none',
     exprUntil: 0,
     sleeping: false,
@@ -290,34 +330,34 @@
     blinkStartAt: -10000,
     blinkDur: 170,
     nextSaccadeAt: performance.now() + 2600,
-    saccadeX: 0,
-    saccadeY: 0,
+    saccadeX: -0.35,
+    saccadeY: 0.15,
 
-    // Springs for character feel & subtle body lean
     bounceY: new Spring(0, 4.4, 0.58),
     headTilt: new Spring(0, 3.0, 0.74),
     bodyShiftX: new Spring(0, 3.8, 0.78),
-    gazeX: new Spring(0, 6.2, 0.70),
-    gazeY: new Spring(0, 6.2, 0.70),
+    gazeX: new Spring(-0.35, 6.2, 0.70),
+    gazeY: new Spring(0.15, 6.2, 0.70),
     privacyCover: new Spring(0, 3.8, 0.76),
-    mousePosX: new Spring(DESK.padX + DESK.padW * 0.5, 15.0, 0.90),
-    mousePosY: new Spring(DESK.padY + DESK.padH * 0.48, 15.0, 0.90),
+    mousePosX: new Spring(MOUSE_HOME_PT.x, 15.0, 0.90),
+    mousePosY: new Spring(MOUSE_HOME_PT.y, 15.0, 0.90),
+    mouseU: -32,
+    mouseV: -8,
 
-    // 3D clay hands (handL = viewer's left / her right hand with mouse; handR = viewer's right / her left hand)
     handL: {
-      x: new Spring(REST_HAND_L.x, 7.0, 0.66),
-      y: new Spring(REST_HAND_L.y, 7.0, 0.66),
-      targetX: REST_HAND_L.x,
-      targetY: REST_HAND_L.y,
+      x: new Spring(REST_PT_L.x, 7.0, 0.66),
+      y: new Spring(REST_PT_L.y, 7.0, 0.66),
+      targetX: REST_PT_L.x,
+      targetY: REST_PT_L.y,
       squash: 0,
       lastKeyAt: -10000,
       onMouse: false,
     },
     handR: {
-      x: new Spring(REST_HAND_R.x, 7.0, 0.66),
-      y: new Spring(REST_HAND_R.y, 7.0, 0.66),
-      targetX: REST_HAND_R.x,
-      targetY: REST_HAND_R.y,
+      x: new Spring(REST_PT_R.x, 7.0, 0.66),
+      y: new Spring(REST_PT_R.y, 7.0, 0.66),
+      targetX: REST_PT_R.x,
+      targetY: REST_PT_R.y,
       squash: 0,
       lastKeyAt: -10000,
     },
@@ -347,11 +387,11 @@
   function spawnKeyBubble(label) {
     if (!prefs.showKeyBubbles || state.privacy || !label) return;
     if (state.keyBubbles.length > 10) state.keyBubbles.shift();
-    const x = 152 + Math.random() * 124;
+    const x = 195 + Math.random() * 115;
     state.keyBubbles.push({
       label,
       x,
-      y: DESK.kbY - 4 + (Math.random() - 0.5) * 6,
+      y: 256 + (Math.random() - 0.5) * 8,
       vx: (Math.random() - 0.5) * 14,
       vy: -34 - Math.random() * 14,
       rot: (Math.random() - 0.5) * 0.14,
@@ -383,34 +423,39 @@
       if (!repeat) {
         state.keyStrikeTimes.push(now);
         spawnKeyBubble(spec.label || 'Space');
-        state.bounceY.kick(22);
-        state.headTilt.kick((spec.side === 'left' ? -1 : 1) * 0.22);
+        state.bounceY.kick(20);
+        state.headTilt.kick((spec.side === 'left' ? -1 : 1) * 0.18);
       }
       const hand = spec.side === 'left' ? state.handL : state.handR;
-      // Keep hand tap tightly near upper key edge so 3D short arm rotates naturally without overreaching
-      hand.targetX = clamp(spec.cx, DESK.kbX + 16, DESK.kbX + DESK.kbW - 18);
-      hand.targetY = clamp(spec.cy - 2, DESK.kbY + 4, DESK.kbY + 30);
+      // Bias slightly toward upper-inner keyboard edge so 3/4 short arms reach cleanly
+      const tapU = clamp(spec.cu, DESK.kbU0 + 12, DESK.kbU1 - 12);
+      const tapV = clamp(spec.cv, DESK.kbV0 + 6, DESK.kbV0 + 22);
+      const tapPt = deskPt(tapU, tapV, 7);
+      hand.targetX = tapPt.x;
+      hand.targetY = tapPt.y;
       hand.lastKeyAt = now;
       hand.squash = 1;
       if (spec.side === 'left') {
         hand.onMouse = false;
       }
-      state.gazeX.step(clamp(((spec.cx - 190) / 95) * 0.85, -1, 1), 0.04);
+      // Look subtly toward laptop & active hand
+      state.gazeX.step(clamp(((tapPt.x - 245) / 100) * 0.7, -0.9, 0.7), 0.04);
     } else if (ks) {
       ks.held = false;
     }
   }
 
+  function mouseUVFromNormalized(nx, ny) {
+    // Horizontal mirrored for Luo Tianyi facing us (1 - nx); vertical positive ny (up=back-top, down=front-bottom)
+    const u = DESK.padU0 + 11 + (1 - nx) * (DESK.padU1 - DESK.padU0 - 22);
+    const v = DESK.padV0 + 11 + ny * (DESK.padV1 - DESK.padV0 - 22);
+    return { u, v };
+  }
+
   function mouseTargetFromNormalized(nx, ny) {
-    const padInnerX0 = DESK.padX + 16;
-    const padInnerX1 = DESK.padX + DESK.padW - 15;
-    const padInnerY0 = DESK.padY + 14;
-    const padInnerY1 = DESK.padY + DESK.padH - 16;
-    // Horizontal is mirrored for Luo Tianyi facing us (1 - nx); vertical matches natural screen cursor direction (ny)
-    return {
-      x: padInnerX0 + (1 - nx) * (padInnerX1 - padInnerX0),
-      y: padInnerY0 + ny * (padInnerY1 - padInnerY0),
-    };
+    const uv = mouseUVFromNormalized(nx, ny);
+    const pt = deskPt(uv.u, uv.v, 6);
+    return { ...pt, u: uv.u, v: uv.v };
   }
 
   function handleMouseMove(nx, ny) {
@@ -424,10 +469,12 @@
     agentController.notifyRealUserInput();
 
     const pt = mouseTargetFromNormalized(state.mouseNX, state.mouseNY);
+    state.mouseU = pt.u;
+    state.mouseV = pt.v;
     if (now - state.handL.lastKeyAt > 280) {
       state.handL.onMouse = true;
       state.handL.targetX = pt.x + 2;
-      state.handL.targetY = pt.y - 5;
+      state.handL.targetY = pt.y - 4.5;
     }
   }
 
@@ -449,7 +496,7 @@
       state.handL.onMouse = true;
       const pt = mouseTargetFromNormalized(state.mouseNX, state.mouseNY);
       state.handL.targetX = pt.x + 2;
-      state.handL.targetY = pt.y - 4.5;
+      state.handL.targetY = pt.y - 4;
       state.handL.squash = 0.9;
       state.bounceY.kick(14);
     }
@@ -493,8 +540,8 @@
     for (let i = 0; i < 4; i++) {
       spawnParticle(
         i % 2 === 0 ? 'heart' : 'note',
-        165 + (Math.random() - 0.5) * 70,
-        125 + (Math.random() - 0.5) * 20,
+        250 + (Math.random() - 0.5) * 70,
+        105 + (Math.random() - 0.5) * 20,
         (Math.random() - 0.5) * 22,
         -28 - Math.random() * 18,
         13 + Math.random() * 4,
@@ -504,7 +551,6 @@
     if (fromUser) audio.pat();
   }
 
-  // Multi-session AI companion controller (mirrors KuroCat AgentCompanionController)
   function resolveLabel(session, source, fallbackKey) {
     const raw = (source || session || fallbackKey || 'AI').trim();
     const lower = raw.toLowerCase();
@@ -657,7 +703,7 @@
           state.exprKind = 'thinking';
           state.exprUntil = nowPerf + 3200;
           state.headTilt.kick(-0.35);
-          spawnParticle('sparkle', 248, 122, 6, -16, 12, 1100);
+          spawnParticle('sparkle', 310, 105, 6, -16, 12, 1100);
           this.showBubble(
             sessionKey,
             label,
@@ -703,7 +749,7 @@
           state.exprKind = 'error';
           state.exprUntil = nowPerf + 4500;
           state.bounceY.kick(22);
-          spawnParticle('sweat', 248, 140, 8, -10, 12, 1200);
+          spawnParticle('sweat', 310, 122, 8, -10, 12, 1200);
           if (!this.privacyPaused && ev.sound !== false) audio.error();
           this.showBubble(
             sessionKey,
@@ -883,7 +929,6 @@
 
   const agentController = new AgentCompanionController();
 
-  // Handle events from Electron preload or ?demo=mode
   function handleIncomingEvent(payload) {
     if (!payload || typeof payload !== 'object') return;
     switch (payload.type) {
@@ -993,7 +1038,7 @@
 
     if (wasMoved) {
       window.xiaoLuoBao?.dragEnd?.();
-    } else if (ly < 255 && lx > 70 && lx < 310) {
+    } else if (ly < 215 && lx > 140 && lx < 370) {
       triggerPat(true);
     } else if (!state.privacy) {
       state.bounceY.kick(-22);
@@ -1008,26 +1053,81 @@
     window.xiaoLuoBao?.openContextMenu?.();
   });
 
-  // Drawing helpers
-  function roundRectPath(c, x, y, w, h, r) {
-    const rad = Math.min(r, w * 0.5, h * 0.5);
-    c.beginPath();
-    c.moveTo(x + rad, y);
-    c.lineTo(x + w - rad, y);
-    c.quadraticCurveTo(x + w, y, x + w, y + rad);
-    c.lineTo(x + w, y + h - rad);
-    c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    c.lineTo(x + rad, y + h);
-    c.quadraticCurveTo(x, y + h, x, y + h - rad);
-    c.lineTo(x, y + rad);
-    c.quadraticCurveTo(x, y, x + rad, y);
-    c.closePath();
+  // Drawing helpers for 3/4 oblique 3D clay desk & props
+  function drawPoly(pts, fill, stroke = null, lineWidth = 1, join = 'round') {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.lineJoin = join;
+      ctx.stroke();
+    }
+  }
+
+  // Draw rounded oblique quadrilateral in (u, v) plane
+  function roundDeskQuadPath(u0, u1, v0, v1, z, ru, rv) {
+    const p00 = deskPt(u0, v0, z);
+    const p10 = deskPt(u1, v0, z);
+    const p11 = deskPt(u1, v1, z);
+    const p01 = deskPt(u0, v1, z);
+
+    const a0 = deskPt(u0 + ru, v0, z);
+    const b0 = deskPt(u1 - ru, v0, z);
+    const c0 = deskPt(u1, v0 + rv, z);
+    const d0 = deskPt(u1, v1 - rv, z);
+    const e0 = deskPt(u1 - ru, v1, z);
+    const f0 = deskPt(u0 + ru, v1, z);
+    const g0 = deskPt(u0, v1 - rv, z);
+    const h0 = deskPt(u0, v0 + rv, z);
+
+    ctx.beginPath();
+    ctx.moveTo(a0.x, a0.y);
+    ctx.lineTo(b0.x, b0.y);
+    ctx.quadraticCurveTo(p10.x, p10.y, c0.x, c0.y);
+    ctx.lineTo(d0.x, d0.y);
+    ctx.quadraticCurveTo(p11.x, p11.y, e0.x, e0.y);
+    ctx.lineTo(f0.x, f0.y);
+    ctx.quadraticCurveTo(p01.x, p01.y, g0.x, g0.y);
+    ctx.lineTo(h0.x, h0.y);
+    ctx.quadraticCurveTo(p00.x, p00.y, a0.x, a0.y);
+    ctx.closePath();
+  }
+
+  // Draw crisp 3D extruded prism in (u, v, z) desk coordinates (renders front-left + front-right + top face)
+  function drawPrism3D(u0, u1, v0, v1, zBot, zTop, topFill, leftFill, frontFill, topStroke = null) {
+    const b01 = deskPt(u0, v1, zBot);
+    const b11 = deskPt(u1, v1, zBot);
+    const b00 = deskPt(u0, v0, zBot);
+    const b10 = deskPt(u1, v0, zBot);
+
+    const t01 = deskPt(u0, v1, zTop);
+    const t11 = deskPt(u1, v1, zTop);
+    const t00 = deskPt(u0, v0, zTop);
+    const t10 = deskPt(u1, v0, zTop);
+
+    // Front-left face along u0 (facing viewer's left / laptop side)
+    drawPoly([b00, b01, t01, t00], leftFill);
+    // Front-right face along v1 (facing viewer's bottom-right)
+    drawPoly([b01, b11, t11, t01], frontFill);
+    // Right-most thickness if angled forward
+    drawPoly([b10, b11, t11, t10], frontFill);
+    // Top face
+    drawPoly([t00, t10, t11, t01], topFill, topStroke, 0.7);
   }
 
   function drawCharacter(charX, charY, drawW, drawH, now, bodyShiftX, bodyBounceY, bodyTilt) {
     if (!sprite._loaded) return;
     ctx.save();
-    const pivotX = charX + drawW * 0.5 + bodyShiftX;
+    const pivotX = charX + drawW * 0.45 + bodyShiftX;
     const pivotY = charY + drawH * 0.62;
     const breathScale = 1 + Math.sin(now * 0.0024) * 0.007;
     ctx.translate(pivotX, pivotY + bodyBounceY);
@@ -1037,7 +1137,6 @@
 
     ctx.drawImage(sprite, charX + bodyShiftX, charY, drawW, drawH);
 
-    // Determine active face state
     const activeExpr =
       state.exprKind !== 'none' && (now < state.exprUntil || state.exprKind === 'waiting' || state.sleeping)
         ? state.exprKind
@@ -1054,7 +1153,6 @@
       blinkProg = clamp(blinkProg, 0, 1);
     }
 
-    // Elliptical spherical gaze normalization (larger, livelier +/-6.4px X, +/-4.5px Y travel)
     let rawGx = state.gazeX.x;
     let rawGy = state.gazeY.x;
     const mag = Math.hypot(rawGx, rawGy);
@@ -1062,11 +1160,7 @@
       rawGx /= mag;
       rawGy /= mag;
     }
-    const gazeDx = rawGx * 6.4;
-    const gazeDy = rawGy * 4.5;
-    const needMouthRedraw = activeExpr !== 'none';
 
-    // Extra blush when typing fast, happy, or shyly covering eyes
     const extraBlush = Math.max(
       state.typingHeat * 0.45,
       state.privacyCover.x * 0.25,
@@ -1079,7 +1173,7 @@
         const brx = drawW * b.rx * (1 + extraBlush * 0.2);
         const bry = drawH * b.ry * (1 + extraBlush * 0.2);
         const grad = ctx.createRadialGradient(bx, by, 1, bx, by, brx);
-        grad.addColorStop(0, `rgba(244, 122, 134, ${(0.36 * extraBlush).toFixed(3)})`);
+        grad.addColorStop(0, `rgba(244, 122, 134, ${(0.34 * extraBlush).toFixed(3)})`);
         grad.addColorStop(1, 'rgba(244, 122, 134, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -1088,21 +1182,20 @@
       }
     }
 
-    // Always render dynamic lively eyes with exact zero-seam cheek skin backing
+    // Dynamic 3/4 eyes with exact cheek skin backing (matte black bean style + lively gaze)
     for (const eye of [SPRITE_META.eyeL, SPRITE_META.eyeR]) {
       const ex = charX + bodyShiftX + drawW * eye.cx;
       const ey = charY + drawH * eye.cy;
       const erx = drawW * eye.rx;
       const ery = drawH * eye.ry;
 
-      // Exact horizontal cheek gradient matching local 3D lighting so static eyes stay cleanly hidden
-      const patchGrad = ctx.createLinearGradient(ex - erx * 1.35, ey, ex + erx * 1.35, ey);
+      const patchGrad = ctx.createLinearGradient(ex - erx * 1.4, ey, ex + erx * 1.4, ey);
       patchGrad.addColorStop(0, eye.bgLeft);
       patchGrad.addColorStop(1, eye.bgRight);
       ctx.save();
       ctx.fillStyle = patchGrad;
       ctx.beginPath();
-      ctx.ellipse(ex, ey, erx * 1.38, ery * 1.24, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex, ey, erx * 1.45, ery * 1.24, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -1112,19 +1205,19 @@
       ctx.lineJoin = 'round';
 
       if (activeExpr === 'happy') {
-        ctx.lineWidth = 3.2;
+        ctx.lineWidth = 3.0;
         ctx.beginPath();
         ctx.arc(ex, ey + 2, erx * 0.85, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
       } else if (activeExpr === 'sleep' || blinkProg > 0.72 || state.privacyCover.x > 0.45) {
-        const arcHalf = state.privacyCover.x > 0.45 ? erx * 0.62 : erx * 0.78;
-        ctx.lineWidth = 3.0;
+        const arcHalf = state.privacyCover.x > 0.45 ? erx * 0.62 : erx * 0.80;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(ex - arcHalf, ey + 2);
-        ctx.quadraticCurveTo(ex, ey + 5.5, ex + arcHalf, ey + 2);
+        ctx.quadraticCurveTo(ex, ey + 5.2, ex + arcHalf, ey + 2);
         ctx.stroke();
       } else if (activeExpr === 'error') {
-        ctx.lineWidth = 3.0;
+        ctx.lineWidth = 2.8;
         const isLeft = eye === SPRITE_META.eyeL;
         ctx.beginPath();
         if (isLeft) {
@@ -1138,47 +1231,48 @@
         }
         ctx.stroke();
       } else {
-        // Pure matte black bean eyes (preserving lively wide gaze & smooth elastic blink)
+        const gazeDx = rawGx * 5.2 * eye.gazeScaleX;
+        const gazeDy = rawGy * 4.0;
         const gx = ex + gazeDx;
         const gy = ey + gazeDy;
         const horizScale = 1 - Math.abs(rawGx) * 0.065;
         const vertScale = 1 - blinkProg * 0.82;
-        const prx = erx * 0.88 * horizScale;
-        const pry = Math.max(1.6, ery * 0.92 * vertScale);
+        const prx = erx * 0.90 * horizScale;
+        const pry = Math.max(1.5, ery * 0.92 * vertScale);
 
         ctx.beginPath();
-        ctx.ellipse(gx, gy + blinkProg * 2.0, prx, pry, 0, 0, Math.PI * 2);
+        ctx.ellipse(gx, gy + blinkProg * 1.8, prx, pry, 0, 0, Math.PI * 2);
         ctx.fill();
 
         if ((activeExpr === 'waiting' || activeExpr === 'thinking') && blinkProg < 0.35) {
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(gx - prx * 0.25, gy - pry * 0.3, 2.2, 0, Math.PI * 2);
+          ctx.arc(gx - prx * 0.22, gy - pry * 0.3, 1.9, 0, Math.PI * 2);
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(gx + prx * 0.24, gy + pry * 0.25, 1.1, 0, Math.PI * 2);
+          ctx.arc(gx + prx * 0.22, gy + pry * 0.25, 0.95, 0, Math.PI * 2);
           ctx.fill();
         }
       }
     }
 
-    if (needMouthRedraw) {
+    if (activeExpr !== 'none') {
       const m = SPRITE_META.mouth;
       const mx = charX + bodyShiftX + drawW * m.cx;
       const my = charY + drawH * m.cy;
       const mrx = drawW * m.rx;
       const mry = drawH * m.ry;
 
-      const mGrad = ctx.createLinearGradient(mx, my - mry * 1.4, mx, my + mry * 1.6);
+      const mGrad = ctx.createLinearGradient(mx, my - mry * 1.5, mx, my + mry * 1.7);
       mGrad.addColorStop(0, m.bgTop);
       mGrad.addColorStop(1, m.bgBot);
       ctx.fillStyle = mGrad;
       ctx.beginPath();
-      ctx.ellipse(mx, my + 1, mrx * 1.15, mry * 1.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(mx, my + 1, mrx * 1.18, mry * 1.55, 0, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = '#231f24';
-      ctx.lineWidth = 2.4;
+      ctx.lineWidth = 2.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
@@ -1186,14 +1280,14 @@
         ctx.fillStyle = '#ee7b87';
         ctx.beginPath();
         ctx.moveTo(mx - mrx * 0.65, my - 1);
-        ctx.quadraticCurveTo(mx, my + 12, mx + mrx * 0.65, my - 1);
+        ctx.quadraticCurveTo(mx, my + 10, mx + mrx * 0.65, my - 1);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       } else if (activeExpr === 'waiting') {
         ctx.fillStyle = '#e87c86';
         ctx.beginPath();
-        ctx.ellipse(mx, my + 2, 4.5, 5.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(mx, my + 2, 4.0, 4.6, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       } else if (activeExpr === 'thinking') {
@@ -1210,7 +1304,7 @@
       } else if (activeExpr === 'sleep') {
         ctx.fillStyle = '#e88b94';
         ctx.beginPath();
-        ctx.ellipse(mx, my + 2, 3.4, 3.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(mx, my + 2, 3.0, 3.4, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1218,172 +1312,282 @@
     ctx.restore();
   }
 
-  function drawDeskAndPeripherals(mx, my) {
-    // 1. 3D clay desk mat with soft bottom shadow & chunky Tianyi-blue side wall
+  function drawObliqueDeskAndPeripherals(mx, my, mouseU, mouseV, now) {
+    // 1. Oblique 3D clay desk mat with thick Tianyi-blue side wall & ivory top
     ctx.save();
-    ctx.shadowColor = 'rgba(22, 48, 88, 0.28)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 6;
-    roundRectPath(ctx, DESK.x, DESK.y + 3, DESK.w, DESK.h + DESK.depth - 3, 18);
-    const sideGrad = ctx.createLinearGradient(DESK.x, DESK.y + DESK.h - 4, DESK.x, DESK.y + DESK.h + DESK.depth);
-    sideGrad.addColorStop(0, '#8ad3fa');
-    sideGrad.addColorStop(1, '#55b0e6');
-    ctx.fillStyle = sideGrad;
+    ctx.shadowColor = 'rgba(15, 34, 62, 0.34)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 7;
+    roundDeskQuadPath(DESK.matU0, DESK.matU1, DESK.matV0, DESK.matV1, -DESK.matDepth, 14, 14);
+    ctx.fillStyle = '#53aee3';
     ctx.fill();
     ctx.restore();
 
-    // Desk top surface (pillow-soft ivory -> ice blue clay gradient)
-    roundRectPath(ctx, DESK.x, DESK.y, DESK.w, DESK.h, 16);
-    const matGrad = ctx.createLinearGradient(DESK.x, DESK.y, DESK.x, DESK.y + DESK.h);
-    matGrad.addColorStop(0, '#fcfeff');
-    matGrad.addColorStop(0.55, '#eef8ff');
-    matGrad.addColorStop(1, '#d9effe');
-    ctx.fillStyle = matGrad;
-    ctx.fill();
-
-    // Inner bevel highlight around desk top rim
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.lineWidth = 1.6;
-    roundRectPath(ctx, DESK.x + 1, DESK.y + 1, DESK.w - 2, DESK.h - 2, 15);
-    ctx.stroke();
-
-    // 2. 3D candy keyboard shell
-    roundRectPath(ctx, DESK.kbX, DESK.kbY + 2, DESK.kbW, DESK.kbH + 2, 10);
-    ctx.fillStyle = '#99cde8';
-    ctx.fill();
-
-    roundRectPath(ctx, DESK.kbX, DESK.kbY, DESK.kbW, DESK.kbH, 10);
-    const kbGrad = ctx.createLinearGradient(DESK.kbX, DESK.kbY, DESK.kbX, DESK.kbY + DESK.kbH);
-    kbGrad.addColorStop(0, '#ffffff');
-    kbGrad.addColorStop(1, '#e1f0fa');
-    ctx.fillStyle = kbGrad;
-    ctx.fill();
-
-    // 3. Soft 3D candy pudding keycaps (thick bevel base + rounded matte top)
-    for (const k of keysWithGeom) {
-      const ks = keyStates.get(k.id);
-      const press = ks ? ks.press : 0;
-      const sink = press * 2.1;
-      const ky = k.y + sink;
-      const kh = k.h - sink * 0.25;
-
-      let sideCol = '#b9d4e6';
-      let topA = '#ffffff';
-      let topB = '#eef6fc';
-      if (k.accent === 'cyan') {
-        sideCol = '#3b9cd1';
-        topA = '#86dbff';
-        topB = '#59c2f7';
-      } else if (k.accent === 'gold') {
-        sideCol = '#d4af2e';
-        topA = '#fff1a6';
-        topB = '#fadc5e';
-      } else if (k.accent === 'mod') {
-        sideCol = '#a3c1d6';
-        topA = '#ebf4fa';
-        topB = '#d5e6f2';
-      }
-      if (press > 0.14) {
-        sideCol = '#0284c7';
-        topA = '#67d2ff';
-        topB = '#2cb1f5';
-      }
-
-      // 3D base skirt of the keycap
-      const skirtDrop = Math.max(0.8, 2.2 - sink * 0.7);
-      roundRectPath(ctx, k.x, ky + skirtDrop, k.w, kh, 3.2);
-      ctx.fillStyle = sideCol;
+    // Extrude layered rounded steps for super smooth 3D clay bevel rim
+    for (let z = -DESK.matDepth + 1; z <= -1; z += 1.5) {
+      roundDeskQuadPath(DESK.matU0, DESK.matU1, DESK.matV0, DESK.matV1, z, 14, 14);
+      ctx.fillStyle = z < -4 ? '#5bb4e8' : '#7acdf8';
       ctx.fill();
-
-      // Top rounded keycap face
-      roundRectPath(ctx, k.x, ky, k.w, kh, 3.2);
-      const capGrad = ctx.createLinearGradient(k.x, ky, k.x, ky + kh);
-      capGrad.addColorStop(0, topA);
-      capGrad.addColorStop(1, topB);
-      ctx.fillStyle = capGrad;
-      ctx.fill();
-
-      // Subtle glossy highlight along top edge of each 3D candy keycap
-      ctx.strokeStyle = press > 0.14 ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.82)';
-      ctx.lineWidth = 0.7;
-      roundRectPath(ctx, k.x + 0.5, ky + 0.5, k.w - 1, kh - 1, 2.8);
-      ctx.stroke();
     }
 
-    // 4. Recessed clay mousepad
-    roundRectPath(ctx, DESK.padX, DESK.padY, DESK.padW, DESK.padH, 12);
-    const padGrad = ctx.createLinearGradient(DESK.padX, DESK.padY, DESK.padX, DESK.padY + DESK.padH);
-    padGrad.addColorStop(0, '#e3f3fe');
-    padGrad.addColorStop(1, '#f8fcff');
-    ctx.fillStyle = padGrad;
+    // Creamy ivory + soft ice-blue desk mat top
+    roundDeskQuadPath(DESK.matU0, DESK.matU1, DESK.matV0, DESK.matV1, 0, 14, 14);
+    const tlMat = deskPt(DESK.matU0, DESK.matV0, 0);
+    const brMat = deskPt(DESK.matU1, DESK.matV1, 0);
+    const matGrad = ctx.createLinearGradient(tlMat.x, tlMat.y, brMat.x, brMat.y);
+    matGrad.addColorStop(0, '#fcf8ee');
+    matGrad.addColorStop(0.55, '#fbf9f2');
+    matGrad.addColorStop(1, '#eaf5fc');
+    ctx.fillStyle = matGrad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(130, 206, 245, 0.75)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // 5. Chubby 3D pebble wireless mouse rotated 180 deg facing Luo Tianyi (buttons & wheel point downward/forward)
-    const mw = 24;
-    const mh = 32;
-
-    // Soft cast shadow on pad
-    ctx.save();
-    ctx.fillStyle = 'rgba(35, 85, 130, 0.18)';
+    // Soft ambient screen glow cast onto desk surface from the mini laptop!
+    const hasActiveAI = agentController.bubbles.size > 0;
+    const glowPulse = state.privacy ? 0.10 : hasActiveAI ? 0.24 + 0.06 * Math.sin(now * 0.004) : 0.18;
+    const glowCenter = deskPt(-58, 18, 0.5);
+    const scrGlow = ctx.createRadialGradient(glowCenter.x, glowCenter.y, 4, glowCenter.x, glowCenter.y, 76);
+    scrGlow.addColorStop(0, `rgba(102, 204, 255, ${glowPulse.toFixed(3)})`);
+    scrGlow.addColorStop(1, 'rgba(102, 204, 255, 0)');
+    ctx.fillStyle = scrGlow;
     ctx.beginPath();
-    ctx.ellipse(mx + 1, my + 4.5, mw * 0.54, mh * 0.48, 0, 0, Math.PI * 2);
+    ctx.arc(glowCenter.x, glowCenter.y, 76, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Oblique 3D candy keyboard shell
+    roundDeskQuadPath(DESK.kbU0 - 1.5, DESK.kbU1 + 1.5, DESK.kbV0 - 1.5, DESK.kbV1 + 1.5, 0, 6, 6);
+    ctx.fillStyle = 'rgba(25, 50, 82, 0.14)';
+    ctx.fill();
+
+    for (let z = 0; z <= 4.5; z += 1.5) {
+      roundDeskQuadPath(DESK.kbU0, DESK.kbU1, DESK.kbV0, DESK.kbV1, z, 6, 6);
+      ctx.fillStyle = z < 3 ? '#b5cadb' : '#dfebf5';
+      ctx.fill();
+    }
+    roundDeskQuadPath(DESK.kbU0, DESK.kbU1, DESK.kbV0, DESK.kbV1, 5, 6, 6);
+    ctx.fillStyle = '#eff6fc';
+    ctx.fill();
+    ctx.strokeStyle = '#c5dced';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // 3. 3D extruded candy keycaps sorted back-to-front along (u + v) so overlapping depth is always correct
+    const sortedKeys = keysWithGeom.slice().sort((a, b) => (a.cv - b.cv) || (a.cu - b.cu));
+    for (const k of sortedKeys) {
+      const ks = keyStates.get(k.id);
+      const press = ks ? ks.press : 0;
+      const zBot = 4.6;
+      const zTop = Math.max(5.3, 7.8 - press * 2.0);
+
+      let topCol = '#ffffff';
+      let leftCol = '#b5cad9';
+      let frontCol = '#9cb6ca';
+      let strokeCol = 'rgba(205,224,238,0.85)';
+      if (k.accent === 'cyan') {
+        topCol = '#7cd6ff';
+        leftCol = '#45a6da';
+        frontCol = '#318fc4';
+        strokeCol = 'rgba(255,255,255,0.65)';
+      } else if (k.accent === 'gold') {
+        topCol = '#ffea80';
+        leftCol = '#dfba2f';
+        frontCol = '#c7a220';
+        strokeCol = 'rgba(255,255,255,0.65)';
+      } else if (k.accent === 'mod') {
+        topCol = '#e6f1fa';
+        leftCol = '#a7c2d6';
+        frontCol = '#8faec4';
+      }
+      if (press > 0.14) {
+        topCol = '#38bdf8';
+        leftCol = '#0284c7';
+        frontCol = '#0369a1';
+        strokeCol = 'rgba(255,255,255,0.85)';
+      }
+
+      drawPrism3D(k.u0, k.u0 + k.uw, k.v0, k.v0 + k.vh, zBot, zTop, topCol, leftCol, frontCol, strokeCol);
+    }
+
+    // 4. Recessed oblique mouse pad area
+    roundDeskQuadPath(DESK.padU0, DESK.padU1, DESK.padV0, DESK.padV1, 0.4, 8, 8);
+    ctx.fillStyle = 'rgba(220, 240, 252, 0.55)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(130, 206, 245, 0.72)';
+    ctx.lineWidth = 1.0;
+    ctx.stroke();
+
+    // 5. Chubby 3D pebble wireless mouse aligned to oblique desk angle (rotated ~180 deg facing Luo Tianyi)
+    const mouseAngle = Math.atan2(AXIS_V.y, AXIS_V.x) - Math.PI * 0.5;
+    const mw = 21;
+    const mh = 29;
+    // Soft shadow beneath mouse
+    ctx.save();
+    ctx.translate(mx + 1, my + 2.5);
+    ctx.rotate(mouseAngle);
+    ctx.fillStyle = 'rgba(25, 60, 100, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, mw * 0.58, mh * 0.52, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Mouse lower 3D rim
-    roundRectPath(ctx, mx - mw * 0.5, my - mh * 0.5 + 2.2, mw, mh, 12);
-    ctx.fillStyle = '#a3d4f0';
+    // Mouse lower sky-blue base + chubby ivory top shell
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(mouseAngle);
+    ctx.fillStyle = '#73c6f2';
+    ctx.beginPath();
+    ctx.ellipse(0, 2.2, mw * 0.52, mh * 0.50, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Mouse chubby clay top shell
-    roundRectPath(ctx, mx - mw * 0.5, my - mh * 0.5, mw, mh, 12);
-    const mGrad = ctx.createRadialGradient(mx - 4, my - 5, 2, mx, my, mh * 0.72);
+    const mGrad = ctx.createRadialGradient(-3, -4, 2, 0, 0, mh * 0.65);
     mGrad.addColorStop(0, '#ffffff');
-    mGrad.addColorStop(0.75, '#f0f8ff');
-    mGrad.addColorStop(1, '#d8ecfb');
+    mGrad.addColorStop(0.75, '#f6f5ee');
+    mGrad.addColorStop(1, '#dce6ef');
     ctx.fillStyle = mGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, mw * 0.50, mh * 0.48, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Left / right click highlight zones (her index left-button is lower-right on screen; middle right-button is lower-left)
+    // Click highlights on her left/right mouse buttons (lower half in rotated mouse coords)
     if (state.mouseLeft) {
       ctx.save();
-      roundRectPath(ctx, mx, my + 2, mw * 0.5, mh * 0.44, 11);
-      ctx.fillStyle = 'rgba(102, 204, 255, 0.42)';
-      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, -1, mw * 0.50, mh * 0.48, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(102, 204, 255, 0.45)';
+      ctx.fillRect(0, 1, mw * 0.55, mh * 0.55);
       ctx.restore();
     }
     if (state.mouseRight) {
       ctx.save();
-      roundRectPath(ctx, mx - mw * 0.5, my + 2, mw * 0.5, mh * 0.44, 11);
-      ctx.fillStyle = 'rgba(102, 204, 255, 0.42)';
-      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, -1, mw * 0.50, mh * 0.48, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(102, 204, 255, 0.45)';
+      ctx.fillRect(-mw * 0.55, 1, mw * 0.55, mh * 0.55);
       ctx.restore();
     }
 
-    // Subtle groove & glowing Tianyi-blue scroll wheel pointing toward viewer (bottom half of mouse)
-    ctx.strokeStyle = 'rgba(135, 185, 215, 0.55)';
-    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(130, 175, 205, 0.55)';
+    ctx.lineWidth = 0.85;
     ctx.beginPath();
-    ctx.moveTo(mx - mw * 0.42, my + 2);
-    ctx.lineTo(mx + mw * 0.42, my + 2);
+    ctx.moveTo(-mw * 0.44, 1);
+    ctx.lineTo(mw * 0.44, 1);
     ctx.stroke();
 
     const wheelActive = performance.now() - state.mouseWheelAt < 220;
-    roundRectPath(ctx, mx - 2.1, my + 4.3, 4.2, 7.2, 2.1);
-    ctx.fillStyle = wheelActive ? '#38bdf8' : '#7ec8f2';
+    ctx.fillStyle = wheelActive ? '#38bdf8' : '#73c6f2';
+    ctx.beginPath();
+    ctx.roundRect(-1.8, 3.2, 3.6, 6.2, 1.8);
     ctx.fill();
+    ctx.restore();
   }
 
-  function computeArmPose(sx, sy, targetX, targetY, squash, maxLenScale = 1.09, uniformBoost = 1.0) {
+  // Layer 5 foreground prop: cute 3D clay mini Tianyi-blue laptop peeking at the front-left corner
+  function drawMiniLaptopForeground(now) {
+    const u0 = DESK.lapU0;
+    const u1 = DESK.lapU1;
+    const v0 = DESK.lapV0;
+    const v1 = DESK.lapV1;
+
+    // 1. Drop shadow under silver laptop deck
+    roundDeskQuadPath(u0 - 2, u1 + 2, v0 - 1, v1 + 2, 0.2, 5, 5);
+    ctx.fillStyle = 'rgba(20, 42, 74, 0.18)';
+    ctx.fill();
+
+    // 2. Silver-white aluminum base deck (u0..u1, v0..v1, z=0.5..5.5)
+    drawPrism3D(u0, u1, v0, v1, 0.5, 5.2, '#f0f3f7', '#b9c4cf', '#cfd8e2', 'rgba(255,255,255,0.85)');
+
+    // Trackpad & mini sky-blue chicklet keys on laptop deck facing her
+    drawPoly(
+      [
+        deskPt(u1 - 16, v0 + 13, 5.4),
+        deskPt(u1 - 3, v0 + 13, 5.4),
+        deskPt(u1 - 3, v1 - 13, 5.4),
+        deskPt(u1 - 16, v1 - 13, 5.4),
+      ],
+      '#dde5ee'
+    );
+    const keyRows = 3;
+    const keyCols = 4;
+    for (let r = 0; r < keyRows; r++) {
+      const ku0 = u0 + 8 + r * 8.5;
+      for (let c = 0; c < keyCols; c++) {
+        const kv0 = v0 + 6 + c * 9.5;
+        drawPoly(
+          [
+            deskPt(ku0, kv0, 5.6),
+            deskPt(ku0 + 6.5, kv0, 5.6),
+            deskPt(ku0 + 6.5, kv0 + 7.5, 5.6),
+            deskPt(ku0, kv0 + 7.5, 5.6),
+          ],
+          '#82d2fa'
+        );
+      }
+    }
+
+    // 3. Cute chunky Tianyi-blue laptop lid tilted slightly open toward Luo Tianyi (hinge at u0)
+    const lidTopU = u0 - 16;
+    const lidZTop = 45;
+    const lidThickU = 3.8;
+
+    const h0 = deskPt(u0, v0, 4.8);
+    const h1 = deskPt(u0, v1, 4.8);
+    const t0 = deskPt(lidTopU, v0, lidZTop);
+    const t1 = deskPt(lidTopU, v1, lidZTop);
+
+    const h0Out = deskPt(u0 - lidThickU, v0, 4.8);
+    const h1Out = deskPt(u0 - lidThickU, v1, 4.8);
+    const t0Out = deskPt(lidTopU - lidThickU, v0, lidZTop);
+    const t1Out = deskPt(lidTopU - lidThickU, v1, lidZTop);
+
+    // Rounded lid thickness sides (no stroke spikes at acute oblique corners)
+    drawPoly([h0Out, h1Out, h1, h0], '#3e99cf');
+    drawPoly([t0Out, t1Out, t1, t0], '#9ce0ff');
+    drawPoly([h1Out, t1Out, t1, h1], '#5bb5e8');
+
+    // Main outer sky-blue clay lid back (facing viewer)
+    const lidGrad = ctx.createLinearGradient(t0Out.x, t0Out.y, h1Out.x, h1Out.y);
+    lidGrad.addColorStop(0, '#85d8ff');
+    lidGrad.addColorStop(0.55, '#66ccff');
+    lidGrad.addColorStop(1, '#4ca9de');
+    drawPoly([t0Out, t1Out, h1Out, h0Out], lidGrad, '#a6e4ff', 0.9, 'bevel');
+
+    // Cute clean vector double eighth-note (♫) glowing softly on the laptop lid
+    const lidCx = (t0Out.x + t1Out.x + h0Out.x + h1Out.x) * 0.25;
+    const lidCy = (t0Out.y + t1Out.y + h0Out.y + h1Out.y) * 0.25;
+    ctx.save();
+    ctx.translate(lidCx, lidCy);
+    ctx.rotate(-0.16);
+    const noteAlpha = state.privacy ? 0.35 : 0.88;
+    ctx.fillStyle = `rgba(255, 255, 255, ${noteAlpha})`;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${noteAlpha})`;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    // Two note heads + stems + beam
+    ctx.beginPath();
+    ctx.ellipse(-3.5, 4.2, 2.3, 1.7, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(3.3, 3.0, 2.3, 1.7, -0.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-1.5, 3.8);
+    ctx.lineTo(-1.5, -4.2);
+    ctx.lineTo(5.3, -5.4);
+    ctx.lineTo(5.3, 2.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function computeArmPose(sx, sy, targetX, targetY, squash, baseArmScale, maxLenScale = 1.09, uniformBoost = 1.0) {
     const dx = targetX - sx;
     const dy = targetY - sy;
-    const dist = Math.max(24, Math.hypot(dx, dy));
-    const baseNativeLen = SPRITE_META.armNativeReachPx * SPRITE_SCALE;
+    const dist = Math.max(22, Math.hypot(dx, dy));
+    const baseNativeLen = SPRITE_META.armNativeReachPx * baseArmScale;
     const nativeLen = baseNativeLen * uniformBoost;
-    const relLenScale = clamp(dist / nativeLen, 0.92, maxLenScale);
+    const relLenScale = clamp(dist / nativeLen, 0.90, maxLenScale);
     const lenScale = relLenScale * uniformBoost;
     const widthScale = clamp(1 + (1 - relLenScale) * 0.42 + squash * 0.08, 0.96, 1.07) * uniformBoost;
     const ang = Math.atan2(dy, dx) - Math.PI * 0.5;
@@ -1397,28 +1601,26 @@
     };
   }
 
-  // Draw extracted 3D clay arm sprite from precomputed rigid-proportion pose
-  function drawSpriteArmFromPose(armImg, sx, sy, pose, isRight) {
+  function drawSpriteArmFromPose(armImg, sx, sy, pose, baseArmScale, isRight) {
     if (!armImg._loaded) return;
     ctx.save();
     ctx.translate(sx, sy);
     ctx.rotate(pose.ang);
     ctx.scale(pose.widthScale, pose.lenScale);
-    ctx.shadowColor = 'rgba(28, 36, 56, 0.16)';
+    ctx.shadowColor = 'rgba(24, 34, 54, 0.18)';
     ctx.shadowBlur = 4;
     ctx.shadowOffsetY = 2;
 
-    const drawW = SPRITE_META.armSpriteW * SPRITE_SCALE;
-    const drawH = SPRITE_META.armSpriteH * SPRITE_SCALE;
-    const pivX = SPRITE_META.armPivotX * SPRITE_SCALE;
-    const pivY = SPRITE_META.armPivotY * SPRITE_SCALE;
+    const drawW = SPRITE_META.armSpriteW * baseArmScale;
+    const drawH = SPRITE_META.armSpriteH * baseArmScale;
+    const pivX = SPRITE_META.armPivotX * baseArmScale;
+    const pivY = SPRITE_META.armPivotY * baseArmScale;
     const xNudge = isRight ? 0.2 : -0.2;
     ctx.drawImage(armImg, -pivX + xNudge, -pivY, drawW, drawH);
     ctx.restore();
   }
 
   function drawParticlesAndKeyBubbles(now) {
-    // Key bubbles
     for (let i = state.keyBubbles.length - 1; i >= 0; i--) {
       const b = state.keyBubbles[i];
       const age = now - b.createdAt;
@@ -1437,7 +1639,8 @@
       ctx.rotate(b.rot);
       ctx.font = '700 10px "Segoe UI", sans-serif';
       const tw = Math.max(18, ctx.measureText(b.label).width + 11);
-      roundRectPath(ctx, -tw * 0.5, -9.5, tw, 18, 8);
+      ctx.beginPath();
+      ctx.roundRect(-tw * 0.5, -9.5, tw, 18, 8);
       ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
       ctx.fill();
       ctx.strokeStyle = '#66ccff';
@@ -1450,7 +1653,6 @@
       ctx.restore();
     }
 
-    // Emotion / music particles
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const pt = state.particles[i];
       const age = now - pt.createdAt;
@@ -1495,7 +1697,6 @@
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameAt) / 1000));
     lastFrameAt = now;
 
-    // Resize DPI-aware canvas cleanly
     const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
     const cssW = stageEl.clientWidth || LOGICAL_W;
     const cssH = stageEl.clientHeight || LOGICAL_H;
@@ -1506,7 +1707,6 @@
       canvas.height = targetH;
     }
 
-    // Sleep detection after 45s idle with no active AI task
     const hasActiveTask = agentController.bubbles.size > 0;
     if (!state.privacy && !hasActiveTask && now - state.lastInputAt > 45000) {
       if (!state.sleeping) {
@@ -1515,89 +1715,84 @@
     }
     if (state.sleeping && !state.privacy && now - lastSleepZAt > 1400) {
       lastSleepZAt = now;
-      spawnParticle('z', 248, 122, 10, -20, 12, 1400);
+      spawnParticle('z', 310, 105, 10, -20, 12, 1400);
     }
 
-    // Smooth elastic blink + occasional playful double-blink
+    // Smooth elastic blink + occasional double-blink
     if (now >= state.nextBlinkAt) {
       state.blinkStartAt = now;
       const doubleBlink = Math.random() < 0.25;
       state.nextBlinkAt = doubleBlink ? now + 260 : now + 2300 + Math.random() * 3200;
     }
 
-    // Lively idle saccade when user has paused input > 2.2s and pet is awake
+    // Idle saccade: occasionally look from laptop toward viewer or around desk
     if (!state.privacy && !state.sleeping && now - state.lastInputAt > 2200 && now >= state.nextSaccadeAt) {
-      const lookBackCenter = Math.random() < 0.28;
-      if (lookBackCenter) {
-        state.saccadeX = 0;
-        state.saccadeY = 0;
+      const glanceLaptop = Math.random() < 0.45;
+      if (glanceLaptop) {
+        state.saccadeX = -0.45;
+        state.saccadeY = 0.2;
       } else {
-        state.saccadeX = (Math.random() - 0.5) * 1.75;
-        state.saccadeY = (Math.random() - 0.52) * 1.45;
+        state.saccadeX = (Math.random() - 0.5) * 1.65;
+        state.saccadeY = (Math.random() - 0.5) * 1.4;
       }
       state.nextSaccadeAt = now + 2200 + Math.random() * 2600;
     }
 
-    // Typing heat (rolling 1.4s keystroke rate)
     while (state.keyStrikeTimes.length > 0 && now - state.keyStrikeTimes[0] > 1400) {
       state.keyStrikeTimes.shift();
     }
     const targetHeat = Math.min(1, state.keyStrikeTimes.length / 8);
     state.typingHeat += (targetHeat - state.typingHeat) * Math.min(1, dt * 6);
 
-    // Key animation decay
     for (const ks of keyStates.values()) {
       const targetPress = ks.held ? 1 : 0;
       ks.press += (targetPress - ks.press) * Math.min(1, dt * 24);
     }
 
-    // Rest hand positions on flipped mini keyboard (handL = her right hand, handR = her left hand)
     if (!state.privacy) {
       if (!state.handL.onMouse && now - state.handL.lastKeyAt > 700) {
-        state.handL.targetX = REST_HAND_L.x;
-        state.handL.targetY = REST_HAND_L.y;
+        state.handL.targetX = REST_PT_L.x;
+        state.handL.targetY = REST_PT_L.y;
       }
       if (now - state.handR.lastKeyAt > 700) {
-        state.handR.targetX = REST_HAND_R.x;
-        state.handR.targetY = REST_HAND_R.y;
+        state.handR.targetX = REST_PT_R.x;
+        state.handR.targetY = REST_PT_R.y;
       }
     }
 
-    // Eye gaze target: responsive cursor tracking, typing focus, or playful idle saccade
-    let targetGazeX = clamp((state.mouseNX - 0.5) * 2.1, -1, 1);
-    let targetGazeY = clamp((state.mouseNY - 0.5) * 2.0, -1, 1);
+    // Eye gaze target (keeps focus toward front-left laptop/user cursor)
+    let targetGazeX = clamp((state.mouseNX - 0.52) * 2.0, -1, 1);
+    let targetGazeY = clamp((state.mouseNY - 0.48) * 1.9, -1, 1);
     if (state.exprKind === 'thinking' && now < state.exprUntil) {
-      targetGazeX = 0.78;
-      targetGazeY = -0.68;
+      targetGazeX = -0.68;
+      targetGazeY = -0.58;
     } else if (now - state.lastKeyAt < 1200) {
-      targetGazeX *= 0.45;
-      targetGazeY = 0.72;
+      targetGazeX = clamp(targetGazeX * 0.45 - 0.25, -1, 0.7);
+      targetGazeY = 0.62;
     } else if (now - state.lastInputAt > 2200) {
       targetGazeX = state.saccadeX;
       targetGazeY = state.saccadeY;
     }
 
-    // Subtle body shift & lean toward active side (lean toward mousepad so short arm covers full pad effortlessly)
+    // Subtle body shift & lean toward mouse when using mouse
     let targetBodyShiftX = 0;
     let targetTilt = 0;
     if (!state.privacy) {
       if (state.handL.onMouse) {
-        targetBodyShiftX = -11 - (1 - state.mouseNX) * 3.5;
-        targetTilt = -0.05;
+        targetBodyShiftX = -10 - (1 - state.mouseNX) * 3.5;
+        targetTilt = -0.045;
       } else if (now - state.handR.lastKeyAt < 350 && now - state.handL.lastKeyAt > 250) {
         targetBodyShiftX = 3.5;
         targetTilt = 0.025;
       }
-      targetTilt += state.gazeX.x * 0.032;
+      targetTilt += state.gazeX.x * 0.03;
     }
     if (state.exprKind === 'thinking' && now < state.exprUntil) {
-      targetTilt = 0.095;
+      targetTilt = 0.085;
     }
 
-    // Privacy cover weight (0 = desk, 1 = covering eyes)
     const pWeight = state.privacyCover.step(state.privacy ? 1 : 0, dt);
 
-    // Step springs (high responsiveness when tracking mouse cursor, playful spring when typing)
     const ptM = mouseTargetFromNormalized(state.mouseNX, state.mouseNY);
     if (state.handL.onMouse && !state.privacy) {
       state.handL.x.hz = 15.0;
@@ -1605,7 +1800,7 @@
       state.handL.y.hz = 15.0;
       state.handL.y.damping = 0.90;
       state.handL.targetX = ptM.x + 2;
-      state.handL.targetY = ptM.y - 5;
+      state.handL.targetY = ptM.y - 4.5;
     } else {
       state.handL.x.hz = 7.0;
       state.handL.x.damping = 0.66;
@@ -1613,7 +1808,7 @@
       state.handL.y.damping = 0.66;
     }
 
-    const bounceY = state.bounceY.step(0, dt) + Math.sin(now * 0.0024) * 1.3;
+    const bounceY = state.bounceY.step(0, dt) + Math.sin(now * 0.0024) * 1.2;
     const bodyTilt = state.headTilt.step(targetTilt, dt);
     const bodyShiftX = state.bodyShiftX.step(targetBodyShiftX, dt);
     state.gazeX.step(targetGazeX, dt);
@@ -1630,8 +1825,7 @@
     state.handL.squash = Math.max(0, state.handL.squash - dt * 6);
     state.handR.squash = Math.max(0, state.handR.squash - dt * 6);
 
-    // Compute exact shoulder pivots synced with body lean & breath, plus slight lower lean when reaching mouse bottom
-    const pivotX = CHAR_X + CHAR_W * 0.5 + bodyShiftX;
+    const pivotX = CHAR_X + CHAR_W * 0.45 + bodyShiftX;
     const pivotY = CHAR_Y + CHAR_H * 0.62;
     const cosT = Math.cos(bodyTilt);
     const sinT = Math.sin(bodyTilt);
@@ -1644,20 +1838,20 @@
       };
     }
 
-    const mouseShrugY = (1 - pWeight) * (state.handL.onMouse ? 2 + state.mouseNY * 4.5 : 0);
+    const mouseShrugY = (1 - pWeight) * (state.handL.onMouse ? 2 + state.mouseNY * 4.0 : 0);
     const sL = transformShoulder(
       SPRITE_META.shoulderL.x,
       SPRITE_META.shoulderL.y,
       1.5 * pWeight,
-      -5.5 * pWeight + mouseShrugY
+      -4.5 * pWeight + mouseShrugY
     );
-    const sR = transformShoulder(SPRITE_META.shoulderR.x, SPRITE_META.shoulderR.y, -1.5 * pWeight, -5.5 * pWeight);
+    const sR = transformShoulder(SPRITE_META.shoulderR.x, SPRITE_META.shoulderR.y, -1.5 * pWeight, -4.5 * pWeight);
 
-    // Eye targets for chubby hands in privacy mode (covers eyes completely with 1:1 foreground scaling)
+    // 3/4 eye-cover targets with gentle 1:1 foreground boost
     const eyeLX = CHAR_X + bodyShiftX + CHAR_W * SPRITE_META.eyeL.cx - 0.5;
-    const eyeLY = CHAR_Y + CHAR_H * SPRITE_META.eyeL.cy - 1;
+    const eyeLY = CHAR_Y + CHAR_H * SPRITE_META.eyeL.cy - 0.5;
     const eyeRX = CHAR_X + bodyShiftX + CHAR_W * SPRITE_META.eyeR.cx + 0.5;
-    const eyeRY = CHAR_Y + CHAR_H * SPRITE_META.eyeR.cy - 1;
+    const eyeRY = CHAR_Y + CHAR_H * SPRITE_META.eyeR.cy - 0.5;
     const privJitter =
       state.privacy && now - state.privacyTypingAt < 250 ? Math.sin(now * 0.04) * 2.2 : 0;
 
@@ -1666,33 +1860,35 @@
     const finalRX = deskRX * (1 - pWeight) + (eyeRX - privJitter) * pWeight;
     const finalRY = deskRY * (1 - pWeight) + eyeRY * pWeight;
 
-    const privBoost = 1 + 0.16 * pWeight;
+    const privBoost = 1 + 0.08 * pWeight;
     const poseL = computeArmPose(
       sL.x,
       sL.y,
       finalLX,
       finalLY,
       state.handL.squash,
-      state.handL.onMouse && pWeight < 0.1 ? 1.16 : 1.09,
+      ARM_SCALE_L,
+      state.handL.onMouse && pWeight < 0.1 ? 1.15 : 1.09,
       privBoost
     );
-    const poseR = computeArmPose(sR.x, sR.y, finalRX, finalRY, state.handR.squash, 1.09, privBoost);
+    const poseR = computeArmPose(sR.x, sR.y, finalRX, finalRY, state.handR.squash, ARM_SCALE_R, 1.09, privBoost);
 
-    // Lock rendered mouse directly beneath actual chubby palm so it NEVER detaches or lags behind hand
+    // Rigidly attach rendered mouse under her actual palm so mouse & hand never separate
     let renderMouseX = state.mousePosX.x;
     let renderMouseY = state.mousePosY.x;
     if (state.handL.onMouse && pWeight < 0.1) {
-      const padMinX = DESK.padX + 14;
-      const padMaxX = DESK.padX + DESK.padW - 14;
-      const padMinY = DESK.padY + 15;
-      const padMaxY = DESK.padY + DESK.padH - 16;
-      renderMouseX = clamp(poseL.palmX - 1.5, padMinX, padMaxX);
-      renderMouseY = clamp(poseL.palmY + 5.5, padMinY, padMaxY);
+      const minPt = deskPt(DESK.padU0 + 10, DESK.padV0 + 10, 6);
+      const maxPt = deskPt(DESK.padU1 - 10, DESK.padV1 - 10, 6);
+      const loX = Math.min(minPt.x, maxPt.x) - 10;
+      const hiX = Math.max(minPt.x, maxPt.x) + 10;
+      const loY = Math.min(minPt.y, maxPt.y) - 4;
+      const hiY = Math.max(minPt.y, maxPt.y) + 4;
+      renderMouseX = clamp(poseL.palmX - 1.5, loX, hiX);
+      renderMouseY = clamp(poseL.palmY + 4.5, loY, hiY);
       state.mousePosX.x = renderMouseX;
       state.mousePosY.x = renderMouseY;
     }
 
-    // Render frame scaled cleanly from 380x440 logical coordinates
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const scaleX = canvas.width / LOGICAL_W;
@@ -1702,23 +1898,26 @@
     const offY = (canvas.height - LOGICAL_H * s) * 0.5;
     ctx.setTransform(s, 0, 0, s, offX, offY);
 
-    // Layer 1: Character body & head
+    // Layer 1: 3/4 Seated Luo Tianyi body & head
     drawCharacter(CHAR_X, CHAR_Y, CHAR_W, CHAR_H, now, bodyShiftX, bounceY, bodyTilt);
 
-    // Layer 2: Compact 3D clay desk mat, candy keyboard & pebble mouse
-    drawDeskAndPeripherals(renderMouseX, renderMouseY);
+    // Layer 2: 3/4 Oblique clay desk mat, candy keyboard & pebble mouse
+    drawObliqueDeskAndPeripherals(renderMouseX, renderMouseY, state.mouseU, state.mouseV, now);
 
-    // Layer 3: Original 3D clay arms & hands
-    drawSpriteArmFromPose(armLSprite, sL.x, sL.y, poseL, false);
-    drawSpriteArmFromPose(armRSprite, sR.x, sR.y, poseR, true);
+    // Layer 3: Original 3D clay short arms (far arm slightly smaller, near arm slightly larger)
+    drawSpriteArmFromPose(armLSprite, sL.x, sL.y, poseL, ARM_SCALE_L, false);
+    drawSpriteArmFromPose(armRSprite, sR.x, sR.y, poseR, ARM_SCALE_R, true);
 
-    // Layer 4: Key bubbles & emotion particles
+    // Layer 4: Mini Tianyi-blue laptop at front-left corner
+    drawMiniLaptopForeground(now);
+
+    // Layer 5: Floating key bubbles & emotion particles
     drawParticlesAndKeyBubbles(now);
 
     requestAnimationFrame(tick);
   }
 
-  // Optional deterministic demo mode for screenshot verification (?demo=idle|typing|mouse|privacy|waiting|done|error)
+  // Deterministic demo modes for screenshot verification
   const params = new URLSearchParams(window.location.search);
   const demo = params.get('demo');
   if (demo === 'typing') {
@@ -1730,24 +1929,25 @@
     state.handR.x.x = state.handR.targetX;
     state.handR.y.x = state.handR.targetY;
   } else if (demo === 'mouse' || demo === 'mouse-top' || demo === 'mouse-bottom') {
-    const nx = demo === 'mouse-bottom' ? 0.75 : 0.25;
-    const ny = demo === 'mouse-top' ? 0.05 : demo === 'mouse-bottom' ? 0.95 : 0.25;
+    const nx = demo === 'mouse-bottom' ? 0.72 : 0.25;
+    const ny = demo === 'mouse-top' ? 0.08 : demo === 'mouse-bottom' ? 0.92 : 0.35;
     handleMouseMove(nx, ny);
     handleMouseButton('left', true);
-    state.bodyShiftX.x = -11 - (1 - nx) * 3.5;
-    state.headTilt.x = -0.05;
-    state.gazeX.x = clamp((nx - 0.5) * 2.1, -1, 1);
-    state.gazeY.x = clamp((ny - 0.5) * 2.0, -1, 1);
-    state.mousePosX.x = mouseTargetFromNormalized(nx, ny).x;
-    state.mousePosY.x = mouseTargetFromNormalized(nx, ny).y;
+    state.bodyShiftX.x = -10 - (1 - nx) * 3.5;
+    state.headTilt.x = -0.045;
+    state.gazeX.x = clamp((nx - 0.52) * 2.0, -1, 1);
+    state.gazeY.x = clamp((ny - 0.48) * 1.9, -1, 1);
+    const pt = mouseTargetFromNormalized(nx, ny);
+    state.mousePosX.x = pt.x;
+    state.mousePosY.x = pt.y;
     state.handL.x.x = state.handL.targetX;
     state.handL.y.x = state.handL.targetY;
   } else if (demo === 'look') {
     state.mouseNX = 0.92;
-    state.mouseNY = 0.18;
-    state.gazeX.x = 0.85;
-    state.gazeY.x = -0.62;
-    state.headTilt.x = 0.04;
+    state.mouseNY = 0.20;
+    state.gazeX.x = 0.80;
+    state.gazeY.x = -0.55;
+    state.headTilt.x = 0.035;
   } else if (demo === 'privacy') {
     setPrivacy(true);
     state.privacyCover.x = 1;
