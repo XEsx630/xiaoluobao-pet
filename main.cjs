@@ -568,7 +568,7 @@ app.whenReady().then(() => {
         resizable: false,
         hasShadow: false,
         alwaysOnTop: prefs.alwaysOnTop,
-        skipTaskbar: false,
+        skipTaskbar: true,
         backgroundColor: '#00000000',
         title: '小洛包桌宠预览',
         webPreferences: {
@@ -579,6 +579,7 @@ app.whenReady().then(() => {
         }
       })
       windowRef = win
+      win.setSkipTaskbar(true)
       applyWindowBounds(win, pos.x, pos.y, w, h)
       if (prefs.clickThrough) {
         win.setIgnoreMouseEvents(true, { forward: true })
