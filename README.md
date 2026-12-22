@@ -65,10 +65,12 @@ xiaoluobao-pet/
 ├── main.cjs                  # Electron 主进程、原生助手调度、内置 27420 Hook/MCP 服务与托盘管理
 ├── preload.cjs             # 安全 contextBridge 预加载脚本
 ├── package.json
-└── LICENSE
+├── LICENSE
+└── LICENSE-KuroCat
 ```
 
 ## 开源协议与免责声明
 
-- 本项目代码基于 **MIT License** 开源，详见 [LICENSE](./LICENSE)，上游源码与桌面监听器版权归原项目 **[qianyiai/KuroCat](https://github.com/qianyiai/KuroCat)** 及相关贡献者所有。
+- 本项目原创代码采用 **MITNC-1.0**（MIT 条款 + 明确禁止 Anthropic, PBC 及其关联方使用），详见 [LICENSE](./LICENSE)。
+- 源自上游 **[qianyiai/KuroCat](https://github.com/qianyiai/KuroCat)** 的源码与桌面监听器设计仍按 **MIT** 许可保留，原版权与许可声明见 [LICENSE-KuroCat](./LICENSE-KuroCat)（MIT 授权不可撤销）。
 - 仓库内的洛天依（小洛包）角色图像为粉丝向二创/参考绘制素材，仅供个人桌面学习与非商业技术交流使用，请勿将本仓库素材用于商业用途或冒充官方模型发布。
