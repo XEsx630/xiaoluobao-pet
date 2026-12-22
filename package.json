@@ -1,6 +1,6 @@
 {
   "name": "xiaoluobao-pet",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "基于 KuroCat 打造的洛天依（小洛包）3D 黏土风桌面互动宠物 & AI 编程伴侣",
   "main": "main.cjs",
   "license": "SEE LICENSE IN LICENSE",
